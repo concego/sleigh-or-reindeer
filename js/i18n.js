@@ -1,0 +1,81 @@
+// i18n.js — todas as strings do jogo, PT/EN. Nenhum texto de interface
+// ou anúncio vive fora deste módulo.
+export const STRINGS = {
+  pt: {
+    title: "Trenó ou Rena?",
+    subtitle: "Sleigh or Reindeer?",
+    tagline: "O trenó quebrou. O Noel montou numa rena e foi entregar os presentes voando.",
+    start: "Começar jogo",
+    howTitle: "Como jogar",
+    howBody: "Setas para cima e para baixo controlam a altura. Setas para os lados trocam de faixa. Espaço lança o presente. Acerte a chaminé da casa anunciada: 100 pontos. Telhado: 50. Casa do vizinho: 25. Nem perto: perde o presente — 3 perdidos e a noite acaba. O saco tem 20 presentes; acabou o saco, acabou a noite.",
+    score: "Pontos",
+    sack: "Saco",
+    lost: "Perdidos",
+    houseLeft: "Casa à esquerda",
+    houseCenter: "Casa no centro",
+    houseRight: "Casa à direita",
+    chimney: "Chaminé! 100 pontos.",
+    roof: "Telhado. 50 pontos.",
+    neighbor: "Casa do vizinho! 25 pontos — amanhã tem confusão.",
+    lostPresent: "Presente perdido!",
+    lostCount: "Perdidos: {n} de 3.",
+    nightOverSack: "Acabou o saco. Fim da noite!",
+    nightOverLost: "Três presentes perdidos. O Noel volta pra casa mais cedo.",
+    finalScore: "Pontuação final: {n}",
+    endingLow: "O Noel volta desanimado e decide ajudar os duendes com os reparos do trenó. Melhor atrasar do que não ter.",
+    endingMid: "O Noel volta feliz, assoviando uma cantiga: assim funciona, mas não é muito confortável.",
+    endingHigh: "O trenó está pronto! E o Noel solta: “Mesmo, que fantástico! Apesar que já estava quase gostando dessa nova forma radical de entregar presentes.”",
+    playAgain: "Jogar de novo",
+    backMenu: "Voltar ao menu",
+    langName: "Português",
+    paused: "Pausado",
+  },
+  en: {
+    title: "Sleigh or Reindeer?",
+    subtitle: "Trenó ou Rena?",
+    tagline: "The sleigh broke down. Santa hopped on a reindeer and took off delivering presents.",
+    start: "Start game",
+    howTitle: "How to play",
+    howBody: "Arrow up and down control altitude. Arrow left and right switch lanes. Space drops a present. Hit the announced house's chimney: 100 points. Roof: 50. The neighbor's house: 25. Nowhere near: the present is lost — 3 lost and the night is over. The sack holds 20 presents; when the sack is empty, the night is over.",
+    score: "Score",
+    sack: "Sack",
+    lost: "Lost",
+    houseLeft: "House on the left",
+    houseCenter: "House in the center",
+    houseRight: "House on the right",
+    chimney: "Chimney! 100 points.",
+    roof: "Roof. 50 points.",
+    neighbor: "The neighbor's house! 25 points — tomorrow there will be confusion.",
+    lostPresent: "Present lost!",
+    lostCount: "Lost: {n} of 3.",
+    nightOverSack: "The sack is empty. The night is over!",
+    nightOverLost: "Three presents lost. Santa heads home early.",
+    finalScore: "Final score: {n}",
+    endingLow: "Santa comes home downcast and decides to help the elves repair the sleigh. Better late than never.",
+    endingMid: "Santa comes home happy, whistling a tune: it works, but it is not very comfortable.",
+    endingHigh: "The sleigh is ready! And Santa says: “Really? Fantastic! Although I was almost getting used to this radical new way of delivering presents.”",
+    playAgain: "Play again",
+    backMenu: "Back to menu",
+    langName: "English",
+    paused: "Paused",
+  },
+};
+
+export function detectLang() {
+  const saved = (() => { try { return localStorage.getItem("sor-lang"); } catch { return null; } })();
+  if (saved && STRINGS[saved]) return saved;
+  return (navigator.language || "pt").toLowerCase().startsWith("en") ? "en" : "pt";
+}
+
+export function saveLang(lang) {
+  try { localStorage.setItem("sor-lang", lang); } catch { /* sem persistência, sem problema */ }
+}
+
+export function makeT(lang) {
+  const dict = STRINGS[lang] || STRINGS.pt;
+  return (key, vars) => {
+    let s = dict[key] || key;
+    if (vars) for (const [k, v] of Object.entries(vars)) s = s.replace(`{${k}}`, String(v));
+    return s;
+  };
+}

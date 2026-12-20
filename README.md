@@ -1,2 +1,56 @@
-# sleigh-or-reindeer
-Trenó ou Rena? / Sleigh or Reindeer? — Inclusive bilingual Christmas endless runner by EuConcegoJogar: the sleigh broke down, so Santa rides a reindeer and delivers the presents flying.
+# Trenó ou Rena? / Sleigh or Reindeer?
+
+Endless runner natalino inclusivo e bilíngue do **EuConcegoJogar**.
+Inclusive bilingual Christmas endless runner by **EuConcegoJogar**.
+
+O trenó quebrou. Pra não ficar sem Natal, o Noel resolve tirar a prova do que
+voa na prática — o trenó ou as renas — e sai montado numa rena, modo yolo,
+entregando os presentes no voo.
+
+The sleigh broke down. Rather than cancel Christmas, Santa settles the
+question of what actually flies — the sleigh or the reindeer — by riding a
+reindeer, yolo mode, delivering presents mid-flight.
+
+## Jogar / Play
+
+Abra o GitHub Pages do projeto (testes direto no Pages, branch `main`):
+Open the project GitHub Pages (testing happens right on Pages, `main` branch):
+
+https://concego.github.io/sleigh-or-reindeer/
+
+## Como jogar / How to play
+
+- **PT:** Setas ↑/↓ controlam a altura, ←/→ trocam de faixa, Espaço lança o
+  presente. Chaminé da casa anunciada: 100. Telhado: 50. Vizinho: 25.
+  Nem perto: presente perdido (3 perdidos encerram a noite). Saco de 20.
+  Finais por pontuação: até 749 baixa, 750–1399 média, 1400+ alta.
+- **EN:** Arrow ↑/↓ control altitude, ←/→ switch lanes, Space drops a present.
+  The announced house's chimney: 100. Roof: 50. Neighbor: 25. Nowhere near:
+  present lost (3 lost end the night). Sack of 20. Endings by score:
+  up to 749 low, 750–1399 mid, 1400+ high.
+
+Jogar de cima = queda mais longa e mira pior. / Dropping from higher up =
+a longer fall and worse aim.
+
+## Estrutura / Structure
+
+- `js/logic.js` — regras puras (testável sem navegador) / pure rules
+- `js/i18n.js` — todas as strings PT/EN / every PT/EN string
+- `js/input.js` — teclado (PC); inclinação do celular vem na Fatia 2 / keyboard (PC); phone tilt lands in Slice 2
+- `js/audio.js` — toca os WAVs / plays the WAV files
+- `js/render.js` — visual em canvas, formas flat / canvas visuals, flat shapes
+- `audio/specs/` — receitas Genny dos sons / Genny sound recipes
+- `audio/` — WAVs renderizados (Genny, de Oriol Gómez Sentís) / rendered WAVs
+
+Tema da corrida / Run theme: **Jingle Bells** (domínio público / public domain)
+em arranjo country — banjo, rabeca, baixo boom-chick e sininhos.
+
+## Estado / Status
+
+Fatia 1 (voo e entrega no PC). Batidas, janelas/ser visto e controle por
+inclinação do celular entram na Fatia 2. Vozes do Noel (PT/EN, gravadas pelo
+Anderson) entram depois que o jogo estiver rodando.
+
+Slice 1 (flight and delivery on PC). Collisions, windows/being seen and
+phone tilt controls land in Slice 2. Santa's voices (PT/EN, recorded by
+Anderson) come after the game is running.

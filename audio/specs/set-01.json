@@ -1,0 +1,218 @@
+{
+ "out_dir": ".",
+ "sr": 44100,
+ "normalize": -2.0,
+ "sounds": [
+  {
+   "out": "lane.wav",
+   "layers": [
+    {
+     "type": "sfx",
+     "kind": "whoosh",
+     "params": {
+      "dur": 0.28,
+      "low": 400,
+      "high": 2600,
+      "direction": "up"
+     }
+    }
+   ]
+  },
+  {
+   "out": "drop.wav",
+   "layers": [
+    {
+     "type": "sfx",
+     "kind": "sweep_down",
+     "params": {
+      "start": 1500,
+      "end": 280,
+      "dur": 0.5,
+      "wave": "sine"
+     },
+     "gain": 0.85
+    }
+   ]
+  },
+  {
+   "out": "cue.wav",
+   "layers": [
+    {
+     "type": "sfx",
+     "kind": "beep",
+     "params": {
+      "freq": 990,
+      "dur": 0.09,
+      "wave": "sine"
+     }
+    }
+   ]
+  },
+  {
+   "out": "cue-near.wav",
+   "layers": [
+    {
+     "type": "sfx",
+     "kind": "beep",
+     "params": {
+      "freq": 1410,
+      "dur": 0.09,
+      "wave": "sine"
+     }
+    }
+   ]
+  },
+  {
+   "out": "chimney.wav",
+   "layers": [
+    {
+     "type": "seq",
+     "inst": "bell",
+     "steps": "C6:0.09 E6:0.09 G6:0.09 C7:0.4",
+     "step": 0.25,
+     "gain": 0.8,
+     "params": {
+      "bright": 0.7
+     }
+    },
+    {
+     "type": "drum",
+     "kind": "sleigh",
+     "at": 0,
+     "gain": 0.5
+    }
+   ]
+  },
+  {
+   "out": "roof.wav",
+   "layers": [
+    {
+     "type": "sfx",
+     "kind": "hit",
+     "params": {
+      "dur": 0.3,
+      "tone": 130,
+      "crunch": 0.6
+     },
+     "gain": 0.9
+    },
+    {
+     "type": "drum",
+     "kind": "kick",
+     "params": {
+      "tune": 46,
+      "decay": 0.35
+     },
+     "gain": 0.5
+    }
+   ]
+  },
+  {
+   "out": "neighbor.wav",
+   "layers": [
+    {
+     "type": "sfx",
+     "kind": "doorbell",
+     "params": {
+      "high": "E5",
+      "low": "C5",
+      "gap": 0.5
+     }
+    }
+   ]
+  },
+  {
+   "out": "lost.wav",
+   "layers": [
+    {
+     "type": "sfx",
+     "kind": "sweep_down",
+     "params": {
+      "start": 850,
+      "end": 110,
+      "dur": 1.1,
+      "wave": "sine"
+     },
+     "gain": 0.8,
+     "fx": [
+      {
+       "type": "fade",
+       "out": 0.9
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "out": "end-low.wav",
+   "bpm": 76,
+   "layers": [
+    {
+     "type": "seq",
+     "inst": "felt_piano",
+     "steps": "C4:1 A3:1 F3:1 C3:2.5",
+     "step": 1,
+     "gain": 0.8
+    }
+   ]
+  },
+  {
+   "out": "end-mid.wav",
+   "bpm": 126,
+   "layers": [
+    {
+     "type": "seq",
+     "inst": "whistle",
+     "steps": "C5:0.5 D5:0.5 E5:0.5 G5:1 E5:1.5",
+     "step": 1,
+     "gain": 0.7
+    }
+   ]
+  },
+  {
+   "out": "end-high.wav",
+   "layers": [
+    {
+     "type": "seq",
+     "inst": "brass",
+     "steps": "C5:0.12 E5:0.12 G5:0.12 C6:0.55",
+     "step": 0.25,
+     "gain": 0.7
+    },
+    {
+     "type": "seq",
+     "inst": "bell",
+     "steps": "C6:0.12 E6:0.12 G6:0.12 C7:0.55",
+     "step": 0.25,
+     "gain": 0.5,
+     "params": {
+      "bright": 0.7
+     }
+    },
+    {
+     "type": "drum",
+     "kind": "sleigh",
+     "at": 0,
+     "gain": 0.5
+    }
+   ]
+  },
+  {
+   "out": "wind.wav",
+   "duration": 3.7,
+   "loop": 0.3,
+   "layers": [
+    {
+     "type": "sfx",
+     "kind": "wind_howl",
+     "params": {
+      "dur": 4.0,
+      "gust": 0.35,
+      "seed": 3
+     },
+     "gain": 0.7
+    }
+   ]
+  }
+ ]
+}

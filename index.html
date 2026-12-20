@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Trenó ou Rena? / Sleigh or Reindeer?</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div id="announcer" class="sr-only" role="status" aria-live="polite"></div>
+
+  <main>
+    <section id="menu">
+      <div class="lang-switch" role="group" aria-label="Idioma / Language">
+        <button type="button" data-lang="pt">Português</button>
+        <button type="button" data-lang="en">English</button>
+      </div>
+      <h1 id="title">Trenó ou Rena?</h1>
+      <p id="subtitle" class="subtitle">Sleigh or Reindeer?</p>
+      <p id="tagline" class="tagline"></p>
+      <button type="button" id="start-btn" class="big"></button>
+      <details>
+        <summary id="how-title"></summary>
+        <p id="how-body"></p>
+      </details>
+      <p class="credit">EuConcegoJogar — inclusão / inclusion</p>
+    </section>
+
+    <section id="game" hidden>
+      <div id="hud">
+        <span id="hud-score"></span>
+        <span id="hud-sack"></span>
+        <span id="hud-lost"></span>
+      </div>
+      <canvas id="canvas" width="960" height="540" tabindex="-1"
+        aria-label="Trenó ou Rena? — área do jogo / game area"></canvas>
+    </section>
+
+    <section id="result" hidden>
+      <h2 id="final-score"></h2>
+      <p id="final-text" class="tagline"></p>
+      <button type="button" id="again-btn" class="big"></button>
+      <button type="button" id="back-btn"></button>
+    </section>
+  </main>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

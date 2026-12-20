@@ -1,0 +1,148 @@
+// main.js — liga menu, jogo, som, entrada e tela. Só orquestra;
+// regra é do logic.js, texto é do i18n.js.
+import { createGame, endingFor } from "./logic.js";
+import { detectLang, saveLang, makeT } from "./i18n.js";
+import { createAudio } from "./audio.js";
+import { createKeyboardInput } from "./input.js";
+import { createRenderer } from "./render.js";
+
+let lang = detectLang();
+let t = makeT(lang);
+
+const $ = (id) => document.getElementById(id);
+const els = {
+  menu: $("menu"), game: $("game"), result: $("result"),
+  title: $("title"), subtitle: $("subtitle"), tagline: $("tagline"),
+  start: $("start-btn"), howTitle: $("how-title"), howBody: $("how-body"),
+  score: $("hud-score"), sack: $("hud-sack"), lost: $("hud-lost"),
+  announcer: $("announcer"), canvas: $("canvas"),
+  finalText: $("final-text"), finalScore: $("final-score"),
+  again: $("again-btn"), back: $("back-btn"),
+};
+
+const audio = createAudio();
+const game = createGame();
+const renderer = createRenderer(els.canvas);
+let input = null;
+let raf = null;
+let lastTs = 0;
+
+function announce(text) {
+  // Troca o conteúdo com um respiro pra o leitor de tela reler repetições.
+  els.announcer.textContent = "";
+  requestAnimationFrame(() => { els.announcer.textContent = text; });
+}
+
+function applyLang() {
+  t = makeT(lang);
+  document.documentElement.lang = lang === "pt" ? "pt-BR" : "en";
+  els.title.textContent = t("title");
+  els.subtitle.textContent = t("subtitle");
+  els.tagline.textContent = t("tagline");
+  els.start.textContent = t("start");
+  els.howTitle.textContent = t("howTitle");
+  els.howBody.textContent = t("howBody");
+  els.again.textContent = t("playAgain");
+  els.back.textContent = t("backMenu");
+  updateHud();
+  document.querySelectorAll("[data-lang]").forEach((b) =>
+    b.classList.toggle("active", b.dataset.lang === lang));
+}
+
+function updateHud() {
+  els.score.textContent = `${t("score")}: ${game.score}`;
+  els.sack.textContent = `${t("sack")}: ${game.sack}`;
+  els.lost.textContent = `${t("lost")}: ${game.lostStrikes}/3`;
+}
+
+const LANE_ANNOUNCE = ["houseLeft", "houseCenter", "houseRight"];
+const OUTCOME_SOUND = { chimney: "chimney", roof: "roof", neighbor: "neighbor", lost: "lost" };
+const OUTCOME_TEXT = { chimney: "chimney", roof: "roof", neighbor: "neighbor", lost: "lostPresent" };
+const OUTCOME_FLASH = {
+  chimney: ["+100", "#7dff8a"], roof: ["+50", "#ffd76a"],
+  neighbor: ["+25", "#ffb27d"], lost: ["✕", "#ff7d7d"],
+};
+
+function handleEvents() {
+  for (const ev of game.events) {
+    switch (ev.type) {
+      case "target":
+        announce(t(LANE_ANNOUNCE[ev.lane]));
+        break;
+      case "cue":
+        audio.play(ev.stage >= 3 ? "cueNear" : "cue", {
+          pan: Math.max(-0.8, Math.min(0.8, ev.laneOffset * 0.55)),
+          gain: 0.55 + ev.stage * 0.13,
+        });
+        break;
+      case "lane": audio.play("lane", { gain: 0.7 }); break;
+      case "drop": audio.play("drop", { gain: 0.8 }); break;
+      case "outcome": {
+        audio.play(OUTCOME_SOUND[ev.outcome], { gain: 0.95 });
+        const [txt, color] = OUTCOME_FLASH[ev.outcome];
+        renderer.setFlash(txt, color);
+        let msg = t(OUTCOME_TEXT[ev.outcome]);
+        if (ev.outcome === "lost") msg += " " + t("lostCount", { n: game.lostStrikes });
+        announce(msg);
+        updateHud();
+        break;
+      }
+      case "end": showResult(ev); break;
+    }
+  }
+}
+
+function showResult(ev) {
+  audio.stopAllLoops();
+  audio.play(ev.ending === "high" ? "endHigh" : ev.ending === "mid" ? "endMid" : "endLow");
+  announce((ev.reason === "lost" ? t("nightOverLost") : t("nightOverSack")) + " " + t("finalScore", { n: ev.score }));
+  els.finalScore.textContent = t("finalScore", { n: ev.score });
+  els.finalText.textContent = t(ev.ending === "high" ? "endingHigh" : ev.ending === "mid" ? "endingMid" : "endingLow");
+  els.game.hidden = true;
+  els.result.hidden = false;
+  els.again.focus();
+}
+
+function loop(ts) {
+  if (game.phase !== "running") return;
+  const dt = Math.min(0.05, (ts - lastTs) / 1000 || 0);
+  lastTs = ts;
+  game.setAltitudeDir(input ? input.altitudeDir() : 0);
+  game.update(dt);
+  handleEvents();
+  updateHud();
+  renderer.draw(game, ts);
+  if (game.phase === "running") raf = requestAnimationFrame(loop);
+}
+
+async function startGame() {
+  await audio.init();
+  els.menu.hidden = true;
+  els.result.hidden = true;
+  els.game.hidden = false;
+  game.start();
+  updateHud();
+  audio.startLoop("theme", 0.5);
+  audio.startLoop("wind", 0.14);
+  if (input) input.dispose();
+  input = createKeyboardInput({
+    onLane: (d) => game.moveLane(d),
+    onDrop: () => game.drop(),
+  });
+  lastTs = performance.now();
+  cancelAnimationFrame(raf);
+  raf = requestAnimationFrame(loop);
+  els.canvas.focus();
+}
+
+els.start.addEventListener("click", startGame);
+els.again.addEventListener("click", startGame);
+els.back.addEventListener("click", () => {
+  els.result.hidden = true;
+  els.menu.hidden = false;
+  els.start.focus();
+});
+document.querySelectorAll("[data-lang]").forEach((b) =>
+  b.addEventListener("click", () => { lang = b.dataset.lang; saveLang(lang); applyLang(); }));
+
+applyLang();
