@@ -4,7 +4,6 @@ import { createGame, endingFor } from "./logic.js";
 import { detectLang, saveLang, makeT } from "./i18n.js";
 import { createAudio } from "./audio.js";
 import { createKeyboardInput } from "./input.js";
-import { createTiltInput, requestTiltPermission } from "./input-tilt.js";
 import { createSwipeInput } from "./input-swipe.js";
 import { loadSettings, saveSettings } from "./settings.js";
 import { createTts } from "./tts.js";
@@ -35,7 +34,6 @@ const renderer = createRenderer(els.canvas);
 const settings = loadSettings();
 const tts = createTts(() => lang);
 let input = null;
-let tilt = null;
 let swipe = null;
 let raf = null;
 let lastTs = 0;
@@ -52,7 +50,6 @@ for (const btn of [els.start, els.again]) {
 const isTouchDevice = () =>
   (window.matchMedia && window.matchMedia("(pointer: coarse)").matches) || "ontouchstart" in window;
 const effAnnounce = () => settings.announce || (srLikely ? "tts" : "sr");
-const effControl = () => settings.control || "swipe";
 
 function announce(text) {
   if (effAnnounce() === "tts" && tts.available()) { tts.speak(text); return; }
@@ -87,9 +84,6 @@ function applyLang() {
   $("announce-label").textContent = t("announceOpt");
   $("announce-tts-label").textContent = t("announceTts");
   $("announce-sr-label").textContent = t("announceSr");
-  $("control-label").textContent = t("controlOpt");
-  $("control-swipe-label").textContent = t("controlSwipe");
-  $("control-tilt-label").textContent = t("controlTilt");
   $("options-back").textContent = t("optionsBack");
   els.preraceTitle.textContent = t("preraceTitle");
   els.preraceBody.textContent = t("preraceBody");
@@ -196,8 +190,7 @@ function handleEvents() {
 }
 
 function showResult(ev) {
-  // Fim da corrida: descarta inclinação/deslize — navegação normal de volta.
-  if (tilt) { tilt.dispose(); tilt = null; }
+  // Fim da corrida: descarta o deslize — navegação normal de volta.
   if (swipe) { swipe.dispose(); swipe = null; }
   audio.stopAllLoops();
   audio.play(ev.ending === "high" ? "endHigh" : ev.ending === "mid" ? "endMid" : "endLow");
@@ -227,8 +220,7 @@ async function startGame() {
   if (!sawRawDown) srLikely = true;
   // Painel pré-corrida: celular + controle por deslize + TTS + leitor
   // detectado = avisar pra desligar o leitor antes de liberar o voo.
-  if (!preraceDone && isTouchDevice() && effControl() === "swipe" &&
-      effAnnounce() === "tts" && srLikely) {
+  if (!preraceDone && isTouchDevice() && effAnnounce() === "tts" && srLikely) {
     els.menu.hidden = true;
     els.result.hidden = true;
     els.prerace.hidden = false;
@@ -240,11 +232,7 @@ async function startGame() {
 }
 
 async function beginRace() {
-  // Permissão do sensor (iOS) precisa sair dentro do gesto do toque:
-  // pedir antes de qualquer outra espera.
-  const tiltOk = requestTiltPermission();
   await audio.init();
-  await tiltOk;
   audio.setVolumes({ master: settings.volMaster, music: settings.volMusic, sfx: settings.volSfx });
   els.menu.hidden = true;
   els.result.hidden = true;
@@ -261,15 +249,9 @@ async function beginRace() {
   };
   if (input) input.dispose();
   input = createKeyboardInput(handlers);
-  if (tilt) { tilt.dispose(); tilt = null; }
   if (swipe) { swipe.dispose(); swipe = null; }
   if (isTouchDevice()) {
-    if (effControl() === "tilt") {
-      tilt = createTiltInput({ ...handlers, surface: els.canvas });
-      tilt.calibrate(); // a posição atual do celular vira o neutro
-    } else {
-      swipe = createSwipeInput({ ...handlers, surface: els.canvas });
-    }
+    swipe = createSwipeInput({ ...handlers, surface: els.canvas });
   }
   lastTs = performance.now();
   cancelAnimationFrame(raf);
@@ -280,9 +262,6 @@ async function beginRace() {
 els.start.addEventListener("click", startGame);
 els.again.addEventListener("click", startGame);
 els.ready.addEventListener("click", () => { preraceDone = true; beginRace(); });
-// No modo inclinação (leitor ligado), o toque duplo do TalkBack no canvas
-// vira clique: é ele que lança o presente nesse modo.
-els.canvas.addEventListener("click", () => { if (tilt && game.phase === "running") game.drop(); });
 
 // --- Menu de Opções ---
 function syncOptionsUi() {
@@ -291,8 +270,6 @@ function syncOptionsUi() {
   els.volSfx.value = Math.round(settings.volSfx * 100);
   const a = document.querySelector(`input[name="announce"][value="${effAnnounce()}"]`);
   if (a) a.checked = true;
-  const c = document.querySelector(`input[name="control"][value="${effControl()}"]`);
-  if (c) c.checked = true;
 }
 function applyVolumes() {
   audio.setVolumes({ master: settings.volMaster, music: settings.volMusic, sfx: settings.volSfx });
@@ -317,8 +294,6 @@ for (const [el, key] of [[els.volMaster, "volMaster"], [els.volMusic, "volMusic"
 }
 document.querySelectorAll('input[name="announce"]').forEach((r) =>
   r.addEventListener("change", () => { settings.announce = r.value; saveSettings(settings); }));
-document.querySelectorAll('input[name="control"]').forEach((r) =>
-  r.addEventListener("change", () => { settings.control = r.value; saveSettings(settings); }));
 els.back.addEventListener("click", () => {
   els.result.hidden = true;
   els.menu.hidden = false;
