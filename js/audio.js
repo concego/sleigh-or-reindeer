@@ -34,10 +34,25 @@ export function createAudio() {
   let ctx = null;
   const buffers = {};
   const loops = {};
+  // Barramentos de volume do menu de Opções: geral > música / sons.
+  let master = null, musicBus = null, sfxBus = null;
+  let vols = { master: 1, music: 0.9, sfx: 1 };
+
+  function applyVols() {
+    if (!master) return;
+    master.gain.value = vols.master;
+    musicBus.gain.value = vols.music;
+    sfxBus.gain.value = vols.sfx;
+  }
+  function setVolumes(v) { vols = { ...vols, ...v }; applyVols(); }
 
   async function init() {
     if (ctx) { if (ctx.state === "suspended") await ctx.resume(); return; }
     ctx = new (window.AudioContext || window.webkitAudioContext)();
+    master = ctx.createGain(); master.connect(ctx.destination);
+    musicBus = ctx.createGain(); musicBus.connect(master);
+    sfxBus = ctx.createGain(); sfxBus.connect(master);
+    applyVols();
     await Promise.all(Object.entries(FILES).map(async ([name, url]) => {
       try {
         const res = await fetch(url);
@@ -58,7 +73,7 @@ export function createAudio() {
       const p = ctx.createStereoPanner(); p.pan.value = Math.max(-1, Math.min(1, pan));
       g.connect(p); node = p;
     }
-    src.connect(g); node.connect(ctx.destination);
+    src.connect(g); node.connect(sfxBus || ctx.destination);
     src.start();
   }
 
@@ -67,7 +82,7 @@ export function createAudio() {
     const src = ctx.createBufferSource();
     src.buffer = buffers[name]; src.loop = true;
     const g = ctx.createGain(); g.gain.value = gain;
-    src.connect(g); g.connect(ctx.destination);
+    src.connect(g); g.connect(name === "theme" ? (musicBus || ctx.destination) : (sfxBus || ctx.destination));
     src.start();
     loops[name] = { src, g };
   }
@@ -81,5 +96,5 @@ export function createAudio() {
 
   function stopAllLoops() { Object.keys(loops).forEach(stopLoop); }
 
-  return { init, play, startLoop, stopLoop, stopAllLoops };
+  return { init, play, startLoop, stopLoop, stopAllLoops, setVolumes };
 }

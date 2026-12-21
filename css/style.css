@@ -25,6 +25,13 @@ summary { cursor: pointer; font-weight: 600; }
   font-size: 1.15rem; font-weight: 600; padding: 0.4em;
 }
 canvas { width: 100%; height: auto; border-radius: 12px; background: #0b1035; touch-action: none; }
+#options { max-width: 34em; margin: 0 auto; text-align: left; }
+#options label { display: block; margin: 0.7em 0; }
+#options input[type="range"] { width: 100%; margin-top: 0.3em; }
+#options fieldset { border: 1px solid #3a4a8f; border-radius: 10px; margin: 1em 0; }
+#options fieldset label { display: block; margin: 0.4em 0; }
+#options h2, #prerace h2 { text-align: center; color: #ffd76a; }
+#options .big, #prerace .big { display: block; margin: 1em auto; }
 .sr-only {
   position: absolute; width: 1px; height: 1px; margin: -1px;
   overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; padding: 0;

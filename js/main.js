@@ -5,6 +5,9 @@ import { detectLang, saveLang, makeT } from "./i18n.js";
 import { createAudio } from "./audio.js";
 import { createKeyboardInput } from "./input.js";
 import { createTiltInput, requestTiltPermission } from "./input-tilt.js";
+import { createSwipeInput } from "./input-swipe.js";
+import { loadSettings, saveSettings } from "./settings.js";
+import { createTts } from "./tts.js";
 import { createRenderer } from "./render.js";
 
 let lang = detectLang();
@@ -20,20 +23,49 @@ const els = {
   announcer: $("announcer"), canvas: $("canvas"),
   finalText: $("final-text"), finalScore: $("final-score"),
   again: $("again-btn"), back: $("back-btn"),
+  optionsBtn: $("options-btn"), options: $("options"),
+  volMaster: $("vol-master"), volMusic: $("vol-music"), volSfx: $("vol-sfx"),
+  prerace: $("prerace"), preraceTitle: $("prerace-title"), preraceBody: $("prerace-body"),
+  ready: $("ready-btn"),
 };
 
 const audio = createAudio();
 const game = createGame();
 const renderer = createRenderer(els.canvas);
+const settings = loadSettings();
+const tts = createTts(() => lang);
 let input = null;
 let tilt = null;
+let swipe = null;
 let raf = null;
 let lastTs = 0;
 
+// Detecção de leitor de tela (heurística honesta): ativação de botão que
+// chega SEM evento de toque/mouse antes é o toque duplo do leitor de tela.
+// Semeia o padrão; as Opções mandam por cima dela.
+let sawRawDown = false;
+let srLikely = false;
+let preraceDone = false;
+for (const btn of [els.start, els.again]) {
+  btn.addEventListener("pointerdown", () => { sawRawDown = true; });
+}
+const isTouchDevice = () =>
+  (window.matchMedia && window.matchMedia("(pointer: coarse)").matches) || "ontouchstart" in window;
+const effAnnounce = () => settings.announce || (srLikely ? "tts" : "sr");
+const effControl = () => settings.control || "swipe";
+
 function announce(text) {
+  if (effAnnounce() === "tts" && tts.available()) { tts.speak(text); return; }
   // Troca o conteúdo com um respiro pra o leitor de tela reler repetições.
   els.announcer.textContent = "";
   requestAnimationFrame(() => { els.announcer.textContent = text; });
+}
+// Aviso pré-corrida sai pelos dois canais: o leitor ainda está ligado
+// (pra ler) e o TTS fala de amostra (pra mostrar a voz do jogo).
+function announceBoth(text) {
+  els.announcer.textContent = "";
+  requestAnimationFrame(() => { els.announcer.textContent = text; });
+  if (tts.available()) tts.speak(text);
 }
 
 function applyLang() {
@@ -47,6 +79,21 @@ function applyLang() {
   els.howBody.textContent = t("howBody");
   els.again.textContent = t("playAgain");
   els.back.textContent = t("backMenu");
+  els.optionsBtn.textContent = t("optionsBtn");
+  $("options-title").textContent = t("optionsTitle");
+  $("vol-master-label").textContent = t("volMaster");
+  $("vol-music-label").textContent = t("volMusic");
+  $("vol-sfx-label").textContent = t("volSfx");
+  $("announce-label").textContent = t("announceOpt");
+  $("announce-tts-label").textContent = t("announceTts");
+  $("announce-sr-label").textContent = t("announceSr");
+  $("control-label").textContent = t("controlOpt");
+  $("control-swipe-label").textContent = t("controlSwipe");
+  $("control-tilt-label").textContent = t("controlTilt");
+  $("options-back").textContent = t("optionsBack");
+  els.preraceTitle.textContent = t("preraceTitle");
+  els.preraceBody.textContent = t("preraceBody");
+  els.ready.textContent = t("readyBtn");
   updateHud();
   document.querySelectorAll("[data-lang]").forEach((b) =>
     b.classList.toggle("active", b.dataset.lang === lang));
@@ -149,8 +196,9 @@ function handleEvents() {
 }
 
 function showResult(ev) {
-  // Fim da corrida: descarta a inclinação/toque — navegação normal de volta.
+  // Fim da corrida: descarta inclinação/deslize — navegação normal de volta.
   if (tilt) { tilt.dispose(); tilt = null; }
+  if (swipe) { swipe.dispose(); swipe = null; }
   audio.stopAllLoops();
   audio.play(ev.ending === "high" ? "endHigh" : ev.ending === "mid" ? "endMid" : "endLow");
   const reasonKey = { sack: "nightOverSack", lost: "nightOverLost", crashes: "nightOverCrashes", seen: "nightOverSeen" }[ev.reason] || "nightOverSack";
@@ -175,32 +223,54 @@ function loop(ts) {
 }
 
 async function startGame() {
+  // Detecção: esta ativação chegou sem toque/mouse antes? É o leitor.
+  if (!sawRawDown) srLikely = true;
+  // Painel pré-corrida: celular + controle por deslize + TTS + leitor
+  // detectado = avisar pra desligar o leitor antes de liberar o voo.
+  if (!preraceDone && isTouchDevice() && effControl() === "swipe" &&
+      effAnnounce() === "tts" && srLikely) {
+    els.menu.hidden = true;
+    els.result.hidden = true;
+    els.prerace.hidden = false;
+    announceBoth(t("preraceBody"));
+    els.ready.focus();
+    return;
+  }
+  beginRace();
+}
+
+async function beginRace() {
   // Permissão do sensor (iOS) precisa sair dentro do gesto do toque:
   // pedir antes de qualquer outra espera.
   const tiltOk = requestTiltPermission();
   await audio.init();
   await tiltOk;
+  audio.setVolumes({ master: settings.volMaster, music: settings.volMusic, sfx: settings.volSfx });
   els.menu.hidden = true;
   els.result.hidden = true;
+  els.prerace.hidden = true;
   els.game.hidden = false;
   game.start();
   updateHud();
   audio.startLoop("theme", 0.5);
   audio.startLoop("wind", 0.14);
+  const handlers = {
+    onLane: (d) => game.moveLane(d),
+    onDrop: () => game.drop(),
+    onAltitude: (d) => game.stepAltitude(d),
+  };
   if (input) input.dispose();
-  input = createKeyboardInput({
-    onLane: (d) => game.moveLane(d),
-    onDrop: () => game.drop(),
-    onAltitude: (d) => game.stepAltitude(d),
-  });
-  if (tilt) tilt.dispose();
-  tilt = createTiltInput({
-    onLane: (d) => game.moveLane(d),
-    onDrop: () => game.drop(),
-    onAltitude: (d) => game.stepAltitude(d),
-    surface: els.canvas,
-  });
-  tilt.calibrate(); // a posição atual do celular vira o neutro
+  input = createKeyboardInput(handlers);
+  if (tilt) { tilt.dispose(); tilt = null; }
+  if (swipe) { swipe.dispose(); swipe = null; }
+  if (isTouchDevice()) {
+    if (effControl() === "tilt") {
+      tilt = createTiltInput({ ...handlers, surface: els.canvas });
+      tilt.calibrate(); // a posição atual do celular vira o neutro
+    } else {
+      swipe = createSwipeInput({ ...handlers, surface: els.canvas });
+    }
+  }
   lastTs = performance.now();
   cancelAnimationFrame(raf);
   raf = requestAnimationFrame(loop);
@@ -209,6 +279,46 @@ async function startGame() {
 
 els.start.addEventListener("click", startGame);
 els.again.addEventListener("click", startGame);
+els.ready.addEventListener("click", () => { preraceDone = true; beginRace(); });
+// No modo inclinação (leitor ligado), o toque duplo do TalkBack no canvas
+// vira clique: é ele que lança o presente nesse modo.
+els.canvas.addEventListener("click", () => { if (tilt && game.phase === "running") game.drop(); });
+
+// --- Menu de Opções ---
+function syncOptionsUi() {
+  els.volMaster.value = Math.round(settings.volMaster * 100);
+  els.volMusic.value = Math.round(settings.volMusic * 100);
+  els.volSfx.value = Math.round(settings.volSfx * 100);
+  const a = document.querySelector(`input[name="announce"][value="${effAnnounce()}"]`);
+  if (a) a.checked = true;
+  const c = document.querySelector(`input[name="control"][value="${effControl()}"]`);
+  if (c) c.checked = true;
+}
+function applyVolumes() {
+  audio.setVolumes({ master: settings.volMaster, music: settings.volMusic, sfx: settings.volSfx });
+}
+els.optionsBtn.addEventListener("click", () => {
+  syncOptionsUi();
+  els.menu.hidden = true;
+  els.options.hidden = false;
+  $("options-back").focus();
+});
+$("options-back").addEventListener("click", () => {
+  els.options.hidden = true;
+  els.menu.hidden = false;
+  els.optionsBtn.focus();
+});
+for (const [el, key] of [[els.volMaster, "volMaster"], [els.volMusic, "volMusic"], [els.volSfx, "volSfx"]]) {
+  el.addEventListener("input", () => {
+    settings[key] = Number(el.value) / 100;
+    saveSettings(settings);
+    applyVolumes();
+  });
+}
+document.querySelectorAll('input[name="announce"]').forEach((r) =>
+  r.addEventListener("change", () => { settings.announce = r.value; saveSettings(settings); }));
+document.querySelectorAll('input[name="control"]').forEach((r) =>
+  r.addEventListener("change", () => { settings.control = r.value; saveSettings(settings); }));
 els.back.addEventListener("click", () => {
   els.result.hidden = true;
   els.menu.hidden = false;

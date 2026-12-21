@@ -19,6 +19,7 @@
       <p id="subtitle" class="subtitle">Sleigh or Reindeer?</p>
       <p id="tagline" class="tagline"></p>
       <button type="button" id="start-btn" class="big"></button>
+      <button type="button" id="options-btn"></button>
       <details>
         <summary id="how-title"></summary>
         <p id="how-body"></p>
@@ -38,6 +39,33 @@
       </div>
       <canvas id="canvas" width="960" height="540" tabindex="-1"
         aria-label="Trenó ou Rena? — área do jogo / game area"></canvas>
+    </section>
+
+    <section id="options" hidden>
+      <h2 id="options-title"></h2>
+      <label><span id="vol-master-label"></span>
+        <input type="range" id="vol-master" min="0" max="100" step="5"></label>
+      <label><span id="vol-music-label"></span>
+        <input type="range" id="vol-music" min="0" max="100" step="5"></label>
+      <label><span id="vol-sfx-label"></span>
+        <input type="range" id="vol-sfx" min="0" max="100" step="5"></label>
+      <fieldset>
+        <legend id="announce-label"></legend>
+        <label><input type="radio" name="announce" value="tts"> <span id="announce-tts-label"></span></label>
+        <label><input type="radio" name="announce" value="sr"> <span id="announce-sr-label"></span></label>
+      </fieldset>
+      <fieldset>
+        <legend id="control-label"></legend>
+        <label><input type="radio" name="control" value="swipe"> <span id="control-swipe-label"></span></label>
+        <label><input type="radio" name="control" value="tilt"> <span id="control-tilt-label"></span></label>
+      </fieldset>
+      <button type="button" id="options-back" class="big"></button>
+    </section>
+
+    <section id="prerace" hidden>
+      <h2 id="prerace-title"></h2>
+      <p id="prerace-body" class="tagline"></p>
+      <button type="button" id="ready-btn" class="big"></button>
     </section>
 
     <section id="result" hidden>
