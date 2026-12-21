@@ -49,8 +49,10 @@ let sawTouch = false;
 let srLikely = false;
 let preraceDone = false;
 document.addEventListener("touchstart", () => { sawTouch = true; }, { capture: true, passive: true });
-const isTouchDevice = () =>
-  (window.matchMedia && window.matchMedia("(pointer: coarse)").matches) || "ontouchstart" in window;
+// Capacidade de toque pelo hardware (maxTouchPoints), não pelo
+// matchMedia("(pointer: coarse)") — no navegador do aparelho do Anderson
+// esse teste falhou e o painel pré-corrida nunca apareceu (teste real).
+const isTouchDevice = () => (navigator.maxTouchPoints || 0) > 0 || "ontouchstart" in window;
 const effAnnounce = () => settings.announce || (srLikely ? "tts" : "sr");
 
 function announce(text) {
@@ -88,6 +90,7 @@ function applyLang() {
   $("announce-sr-label").textContent = t("announceSr");
   $("tts-rate-label").textContent = t("ttsRate");
   els.ttsSample.textContent = t("ttsSampleBtn");
+  $("tts-note").textContent = t("ttsNote");
   $("options-back").textContent = t("optionsBack");
   els.preraceTitle.textContent = t("preraceTitle");
   els.preraceBody.textContent = t("preraceBody");
@@ -276,6 +279,7 @@ function syncOptionsUi() {
   els.ttsRate.value = Math.round(settings.ttsRate * 100);
   const a = document.querySelector(`input[name="announce"][value="${effAnnounce()}"]`);
   if (a) a.checked = true;
+  $("tts-note").hidden = effAnnounce() !== "tts";
 }
 function applyVolumes() {
   audio.setVolumes({ master: settings.volMaster, music: settings.volMusic, sfx: settings.volSfx });
@@ -299,7 +303,11 @@ for (const [el, key] of [[els.volMaster, "volMaster"], [els.volMusic, "volMusic"
   });
 }
 document.querySelectorAll('input[name="announce"]').forEach((r) =>
-  r.addEventListener("change", () => { settings.announce = r.value; saveSettings(settings); }));
+  r.addEventListener("change", () => {
+    settings.announce = r.value;
+    saveSettings(settings);
+    $("tts-note").hidden = r.value !== "tts";
+  }));
 els.ttsRate.addEventListener("input", () => {
   settings.ttsRate = Number(els.ttsRate.value) / 100;
   saveSettings(settings);
