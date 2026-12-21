@@ -1,13 +1,15 @@
 // main.js — liga menu, jogo, som, entrada e tela. Só orquestra;
 // regra é do logic.js, texto é do i18n.js.
-import { createGame, endingFor } from "./logic.js?v=17";
-import { detectLang, saveLang, makeT } from "./i18n.js?v=17";
-import { createAudio } from "./audio.js?v=17";
-import { createKeyboardInput } from "./input.js?v=17";
-import { createSwipeInput } from "./input-swipe.js?v=17";
-import { loadSettings, saveSettings } from "./settings.js?v=17";
-import { createTts } from "./tts.js?v=17";
-import { createRenderer } from "./render.js?v=17";
+import { createGame, endingFor } from "./logic.js?v=18";
+import { detectLang, saveLang, makeT } from "./i18n.js?v=18";
+import { createAudio } from "./audio.js?v=18";
+import { createKeyboardInput } from "./input.js?v=18";
+// Controles de celular por BOTÕES na tela (decisão do Anderson,
+// 21/12/2026): gestos/deliszes morreram depois de uma tarde de testes —
+// botão é botão, funciona com o dedo e com o TalkBack ligado.
+import { loadSettings, saveSettings } from "./settings.js?v=18";
+import { createTts } from "./tts.js?v=18";
+import { createRenderer } from "./render.js?v=18";
 
 let lang = detectLang();
 let t = makeT(lang);
@@ -35,7 +37,7 @@ const renderer = createRenderer(els.canvas);
 const settings = loadSettings();
 const tts = createTts(() => lang, () => settings.ttsRate);
 let input = null;
-let swipe = null;
+let touchUiShown = false;
 let raf = null;
 let lastTs = 0;
 
@@ -137,6 +139,11 @@ function applyLang() {
   els.preraceBody.textContent = t("preraceBody");
   els.ready.textContent = t("readyBtn");
   els.cancel.textContent = t("cancelBtn");
+  $("btn-left").textContent = t("btnLeft");
+  $("btn-right").textContent = t("btnRight");
+  $("btn-up").textContent = t("btnUp");
+  $("btn-down").textContent = t("btnDown");
+  $("btn-drop").textContent = t("btnDrop");
   updateHud();
   document.querySelectorAll("[data-lang]").forEach((b) =>
     b.classList.toggle("active", b.dataset.lang === lang));
@@ -240,8 +247,6 @@ function handleEvents() {
 
 function showResult(ev) {
   raceStarting = false;
-  // Fim da corrida: descarta o deslize — navegação normal de volta.
-  if (swipe) { swipe.dispose(); swipe = null; }
   // Reavalia o leitor na próxima largada: se ele religou o TalkBack pra
   // navegar no resultado, nenhum toque real vai aparecer até o Começar.
   sawTouch = false;
@@ -306,12 +311,9 @@ async function beginRace() {
   };
   if (input) input.dispose();
   input = createKeyboardInput(handlers);
-  if (swipe) { swipe.dispose(); swipe = null; }
-  if (isTouchDevice()) {
-    // Superfície é o DOCUMENTO durante a corrida: gesto vale em qualquer
-    // ponto da tela, inclusive margens e HUD — nada de ficar atrelado ao
-    // canvas (queixa do Anderson: "ainda está atrelado ao canvas").
-    swipe = createSwipeInput({ ...handlers, surface: document });
+  if (isTouchDevice() && !touchUiShown) {
+    touchUiShown = true;
+    $("touch-controls").hidden = false;
   }
   lastTs = performance.now();
   cancelAnimationFrame(raf);
@@ -322,6 +324,15 @@ async function beginRace() {
 els.start.addEventListener("click", startGame);
 els.again.addEventListener("click", startGame);
 els.ready.addEventListener("click", enterWaiting);
+
+// Botões de voo do celular: mesmos comandos das setas e do Espaço.
+// Valem com o dedo (leitor desligado, voz do jogo) e com o TalkBack
+// ligado (navegação por foco + toque duplo, anúncios pelo leitor).
+$("btn-left").addEventListener("click", () => { if (!els.game.hidden) game.moveLane(-1); });
+$("btn-right").addEventListener("click", () => { if (!els.game.hidden) game.moveLane(1); });
+$("btn-up").addEventListener("click", () => { if (!els.game.hidden) game.stepAltitude(1); });
+$("btn-down").addEventListener("click", () => { if (!els.game.hidden) game.stepAltitude(-1); });
+$("btn-drop").addEventListener("click", () => { if (!els.game.hidden) game.drop(); });
 els.cancel.addEventListener("click", () => {
   exitWaiting();
   els.prerace.hidden = true;
