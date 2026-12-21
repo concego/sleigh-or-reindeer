@@ -1,16 +1,16 @@
 // main.js — liga menu, jogo, som, entrada e tela. Só orquestra;
 // regra é do logic.js, texto é do i18n.js.
-import { createGame, endingFor } from "./logic.js?v=19";
-import { detectLang, saveLang, makeT } from "./i18n.js?v=19";
-import { createAudio } from "./audio.js?v=19";
-import { createKeyboardInput } from "./input.js?v=19";
+import { createGame, endingFor } from "./logic.js?v=20";
+import { detectLang, saveLang, makeT } from "./i18n.js?v=20";
+import { createAudio } from "./audio.js?v=20";
+import { createKeyboardInput } from "./input.js?v=20";
 // Controles de celular por BOTÕES na tela e anúncios pelo leitor de
 // tela do aparelho (decisões do Anderson, 21/12/2026): gestos e a voz
 // própria (TTS) morreram depois de uma tarde de testes — botão é
 // botão, funciona com o dedo e com o TalkBack ligado, e quem anuncia
 // é o leitor, como em todo jogo acessível.
-import { loadSettings, saveSettings } from "./settings.js?v=19";
-import { createRenderer } from "./render.js?v=19";
+import { loadSettings, saveSettings } from "./settings.js?v=20";
+import { createRenderer } from "./render.js?v=20";
 
 let lang = detectLang();
 let t = makeT(lang);

@@ -26,11 +26,10 @@ summary { cursor: pointer; font-weight: 600; }
 }
 canvas { width: 100%; height: auto; border-radius: 12px; background: #0b1035; touch-action: none; }
 #game { touch-action: none; }
-#touch-controls { margin-top: 10px; display: flex; flex-direction: column; gap: 10px; }
+#touch-controls { margin-top: 10px; display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
 #touch-controls[hidden] { display: none; }
-.ctl-row { display: flex; gap: 10px; }
-.ctl-row button { flex: 1; min-height: 60px; font-size: 1.05rem; }
-#btn-drop { width: 100%; min-height: 64px; }
+#touch-controls button { min-height: 60px; font-size: 1.05rem; width: 100%; }
+#btn-drop { min-height: 64px; }
 #options { max-width: 34em; margin: 0 auto; text-align: left; }
 #options label { display: block; margin: 0.7em 0; }
 #options input[type="range"] { width: 100%; margin-top: 0.3em; }
