@@ -88,9 +88,42 @@ export function createRenderer(canvas) {
     ctx.moveTo(-22, 10); ctx.lineTo(-30, 22 + ph);
     ctx.moveTo(22, 10); ctx.lineTo(30, 22 - ph);
     ctx.stroke();
-    // Noel montado
+    // Noel montado — versão aventureira/country (pedido de Anderson, 21/12/2026):
+    // botas de cowboy com espora, fivela grande, um braço na rédea e o outro
+    // pra cima estilo rodeio. Sem descaracterizar: gorro, barba e vermelho ficam.
+    function boot(bx, by) {
+      ctx.fillStyle = "#6d4c2f";
+      ctx.beginPath();
+      ctx.moveTo(bx - 4, by - 8); ctx.lineTo(bx + 4, by - 8); ctx.lineTo(bx + 4, by - 1);
+      ctx.lineTo(bx + 13, by + 2); ctx.lineTo(bx + 13, by + 5); ctx.lineTo(bx - 4, by + 5);
+      ctx.closePath(); ctx.fill();
+      ctx.fillStyle = "#ffd76a"; // espora
+      ctx.beginPath(); ctx.arc(bx - 6, by + 3, 2, 0, Math.PI * 2); ctx.fill();
+    }
+    // pernas (calça vermelha) penduradas na rena, botas nas pontas
+    ctx.strokeStyle = "#a51f26"; ctx.lineWidth = 6;
+    ctx.beginPath(); ctx.moveTo(-5, -16); ctx.lineTo(2, 0); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(-12, -14); ctx.lineTo(-13, 2); ctx.stroke();
+    boot(2, 4); boot(-13, 6);
+    // barriga de Noel
     ctx.fillStyle = "#c0272d";
-    ctx.beginPath(); ctx.ellipse(-4, -26, 13, 15, 0, 0, Math.PI * 2); ctx.fill(); // barriga de Noel
+    ctx.beginPath(); ctx.ellipse(-4, -26, 13, 15, 0, 0, Math.PI * 2); ctx.fill();
+    // cinto com fivela dourada grande
+    ctx.fillStyle = "#4a3220"; ctx.fillRect(-16, -21, 24, 5);
+    ctx.fillStyle = "#ffd76a"; ctx.fillRect(-7, -22, 7, 7);
+    // braço pra cima, estilo rodeio
+    ctx.strokeStyle = "#c0272d"; ctx.lineWidth = 5;
+    ctx.beginPath(); ctx.moveTo(-10, -34); ctx.lineTo(-22, -52); ctx.stroke();
+    ctx.fillStyle = "#f2c9a0";
+    ctx.beginPath(); ctx.arc(-23, -54, 3.5, 0, Math.PI * 2); ctx.fill();
+    // braço da rédea + rédea até a cabeça da rena
+    ctx.strokeStyle = "#c0272d";
+    ctx.beginPath(); ctx.moveTo(4, -32); ctx.lineTo(22, -22); ctx.stroke();
+    ctx.fillStyle = "#f2c9a0";
+    ctx.beginPath(); ctx.arc(23, -21, 3, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = "#4a3220"; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(24, -21); ctx.lineTo(38, -26); ctx.stroke();
+    // cabeça, barba e gorro (o Noel continua o Noel)
     ctx.fillStyle = "#f2c9a0";
     ctx.beginPath(); ctx.arc(-2, -46, 9, 0, Math.PI * 2); ctx.fill(); // cabeça
     ctx.fillStyle = "#fff";
