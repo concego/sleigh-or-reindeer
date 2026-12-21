@@ -1,13 +1,13 @@
 // main.js — liga menu, jogo, som, entrada e tela. Só orquestra;
 // regra é do logic.js, texto é do i18n.js.
-import { createGame, endingFor } from "./logic.js?v=16";
-import { detectLang, saveLang, makeT } from "./i18n.js?v=16";
-import { createAudio } from "./audio.js?v=16";
-import { createKeyboardInput } from "./input.js?v=16";
-import { createSwipeInput } from "./input-swipe.js?v=16";
-import { loadSettings, saveSettings } from "./settings.js?v=16";
-import { createTts } from "./tts.js?v=16";
-import { createRenderer } from "./render.js?v=16";
+import { createGame, endingFor } from "./logic.js?v=17";
+import { detectLang, saveLang, makeT } from "./i18n.js?v=17";
+import { createAudio } from "./audio.js?v=17";
+import { createKeyboardInput } from "./input.js?v=17";
+import { createSwipeInput } from "./input-swipe.js?v=17";
+import { loadSettings, saveSettings } from "./settings.js?v=17";
+import { createTts } from "./tts.js?v=17";
+import { createRenderer } from "./render.js?v=17";
 
 let lang = detectLang();
 let t = makeT(lang);
@@ -74,6 +74,7 @@ function exitWaiting() {
   }
 }
 function enterWaiting() {
+  if (waitGo) return; // toque duplo (hábito do TalkBack) não entra duas vezes
   // Apertou "Estou pronto": cala a explicação na hora. A mensagem de
   // espera sai SÓ pelo leitor de tela (aria-live): ele ainda está ligado
   // neste momento, e falar pelo TTS logo depois de um cancel() faz o
@@ -238,6 +239,7 @@ function handleEvents() {
 }
 
 function showResult(ev) {
+  raceStarting = false;
   // Fim da corrida: descarta o deslize — navegação normal de volta.
   if (swipe) { swipe.dispose(); swipe = null; }
   // Reavalia o leitor na próxima largada: se ele religou o TalkBack pra
@@ -279,7 +281,12 @@ async function startGame() {
   beginRace();
 }
 
+let raceStarting = false;
 async function beginRace() {
+  // Trava ANTES do await: toque duplo (hábito do TalkBack) disparava duas
+  // largadas entrelaçadas — corrida e sons em dobro.
+  if (raceStarting || !els.game.hidden) return;
+  raceStarting = true;
   await audio.init();
   audio.setVolumes({ master: settings.volMaster, music: settings.volMusic, sfx: settings.volSfx });
   els.menu.hidden = true;
@@ -290,6 +297,8 @@ async function beginRace() {
   updateHud();
   audio.startLoop("theme", 0.5);
   audio.startLoop("wind", 0.14);
+  // Sem fala de largada (decisão do Anderson): longa e sobreporia o jogo.
+  // O destrave do TTS fica só com o resume() antes de cada fala.
   const handlers = {
     onLane: (d) => game.moveLane(d),
     onDrop: () => game.drop(),

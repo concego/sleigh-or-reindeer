@@ -44,6 +44,10 @@ export function createTts(getLang, getRate = () => 1.15) {
     }
     u.onend = done;
     u.onerror = done;
+    // Chrome no Android: o speechSynthesis acorda "pausado" depois de
+    // cancel()/troca de aba e engole as falas sem erro — resume() antes
+    // de cada fala é a correção conhecida.
+    window.speechSynthesis.resume();
     window.speechSynthesis.speak(u);
   }
 
@@ -57,7 +61,7 @@ export function createTts(getLang, getRate = () => 1.15) {
     stop() {
       pending = null;
       speaking = false;
-      if (ok) window.speechSynthesis.cancel();
+      if (ok) { window.speechSynthesis.cancel(); window.speechSynthesis.resume(); }
     },
   };
 }
