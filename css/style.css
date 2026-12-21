@@ -25,6 +25,7 @@ summary { cursor: pointer; font-weight: 600; }
   font-size: 1.15rem; font-weight: 600; padding: 0.4em;
 }
 canvas { width: 100%; height: auto; border-radius: 12px; background: #0b1035; touch-action: none; }
+#game { touch-action: none; }
 #options { max-width: 34em; margin: 0 auto; text-align: left; }
 #options label { display: block; margin: 0.7em 0; }
 #options input[type="range"] { width: 100%; margin-top: 0.3em; }

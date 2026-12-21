@@ -5,8 +5,8 @@
 // - Deslizar pra esquerda/direita: um passo de faixa.
 // - Toque com 2 dedos: lança o presente.
 // Sinais iguais aos das setas: direita = faixa +1, cima = degrau +1.
-const SWIPE_MIN = 40;    // px mínimos pra contar como deslize
-const SWIPE_MAX_MS = 700;
+const SWIPE_MIN = 30;    // px mínimos pra contar como deslize
+const SWIPE_MAX_MS = 900;
 const TAP2_MAX_MS = 400;
 const TAP2_MOVE = 24;    // px: mexeu mais que isso, não é mais toque
 

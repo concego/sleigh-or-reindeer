@@ -74,6 +74,7 @@ function exitWaiting() {
   }
 }
 function enterWaiting() {
+  tts.stop(); // apertou "Estou pronto": cala a explicação na hora
   els.preraceTitle.textContent = t("waitTitle");
   els.preraceBody.textContent = t("waitBody");
   els.ready.hidden = true;
@@ -294,9 +295,10 @@ async function beginRace() {
   input = createKeyboardInput(handlers);
   if (swipe) { swipe.dispose(); swipe = null; }
   if (isTouchDevice()) {
-    // Superfície é a seção do jogo inteira (HUD + canvas): gesto vale em
-    // qualquer lugar da tela da corrida, sem precisar mirar no canvas.
-    swipe = createSwipeInput({ ...handlers, surface: els.game });
+    // Superfície é o DOCUMENTO durante a corrida: gesto vale em qualquer
+    // ponto da tela, inclusive margens e HUD — nada de ficar atrelado ao
+    // canvas (queixa do Anderson: "ainda está atrelado ao canvas").
+    swipe = createSwipeInput({ ...handlers, surface: document });
   }
   lastTs = performance.now();
   cancelAnimationFrame(raf);
