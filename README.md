@@ -22,7 +22,7 @@ https://concego.github.io/sleigh-or-reindeer/
 
 - **PT:** Setas ↑/↓ controlam a altura, ←/→ trocam de faixa, Espaço lança o
   presente. Chaminé da casa anunciada: 100. Telhado: 50. Vizinho: 25.
-  Nem perto: presente perdido (3 perdidos encerram a noite). Saco de 20.
+  Nem perto: presente perdido (3 perdidos encerram a noite). 20 presentes.
   Finais por pontuação: até 749 baixa, 750–1399 média, 1400+ alta.
 - **EN:** Arrow ↑/↓ control altitude, ←/→ switch lanes, Space drops a present.
   The announced house's chimney: 100. Roof: 50. Neighbor: 25. Nowhere near:
