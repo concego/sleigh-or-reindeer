@@ -4,6 +4,7 @@ import { createGame, endingFor } from "./logic.js";
 import { detectLang, saveLang, makeT } from "./i18n.js";
 import { createAudio } from "./audio.js";
 import { createKeyboardInput } from "./input.js";
+import { createTiltInput, requestTiltPermission } from "./input-tilt.js";
 import { createRenderer } from "./render.js";
 
 let lang = detectLang();
@@ -25,6 +26,7 @@ const audio = createAudio();
 const game = createGame();
 const renderer = createRenderer(els.canvas);
 let input = null;
+let tilt = null;
 let raf = null;
 let lastTs = 0;
 
@@ -147,6 +149,8 @@ function handleEvents() {
 }
 
 function showResult(ev) {
+  // Fim da corrida: descarta a inclinação/toque — navegação normal de volta.
+  if (tilt) { tilt.dispose(); tilt = null; }
   audio.stopAllLoops();
   audio.play(ev.ending === "high" ? "endHigh" : ev.ending === "mid" ? "endMid" : "endLow");
   const reasonKey = { sack: "nightOverSack", lost: "nightOverLost", crashes: "nightOverCrashes", seen: "nightOverSeen" }[ev.reason] || "nightOverSack";
@@ -162,7 +166,8 @@ function loop(ts) {
   if (game.phase !== "running") return;
   const dt = Math.min(0.05, (ts - lastTs) / 1000 || 0);
   lastTs = ts;
-  game.setAltitudeDir(input ? input.altitudeDir() : 0);
+  const kbDir = input ? input.altitudeDir() : 0;
+  game.setAltitudeDir(kbDir !== 0 ? kbDir : (tilt ? tilt.altitudeDir() : 0));
   game.update(dt);
   handleEvents();
   game.events.length = 0;
@@ -172,7 +177,11 @@ function loop(ts) {
 }
 
 async function startGame() {
+  // Permissão do sensor (iOS) precisa sair dentro do gesto do toque:
+  // pedir antes de qualquer outra espera.
+  const tiltOk = requestTiltPermission();
   await audio.init();
+  await tiltOk;
   els.menu.hidden = true;
   els.result.hidden = true;
   els.game.hidden = false;
@@ -185,6 +194,13 @@ async function startGame() {
     onLane: (d) => game.moveLane(d),
     onDrop: () => game.drop(),
   });
+  if (tilt) tilt.dispose();
+  tilt = createTiltInput({
+    onLane: (d) => game.moveLane(d),
+    onDrop: () => game.drop(),
+    surface: els.canvas,
+  });
+  tilt.calibrate(); // a posição atual do celular vira o neutro
   lastTs = performance.now();
   cancelAnimationFrame(raf);
   raf = requestAnimationFrame(loop);
