@@ -1,16 +1,16 @@
 // main.js — liga menu, jogo, som, entrada e tela. Só orquestra;
 // regra é do logic.js, texto é do i18n.js.
-import { createGame, endingFor } from "./logic.js?v=20";
-import { detectLang, saveLang, makeT } from "./i18n.js?v=20";
-import { createAudio } from "./audio.js?v=20";
-import { createKeyboardInput } from "./input.js?v=20";
-// Controles de celular por BOTÕES na tela e anúncios pelo leitor de
-// tela do aparelho (decisões do Anderson, 21/12/2026): gestos e a voz
-// própria (TTS) morreram depois de uma tarde de testes — botão é
-// botão, funciona com o dedo e com o TalkBack ligado, e quem anuncia
-// é o leitor, como em todo jogo acessível.
-import { loadSettings, saveSettings } from "./settings.js?v=20";
-import { createRenderer } from "./render.js?v=20";
+import { createGame, endingFor } from "./logic.js?v=21";
+import { detectLang, saveLang, makeT } from "./i18n.js?v=21";
+import { createAudio } from "./audio.js?v=21";
+import { createKeyboardInput } from "./input.js?v=21";
+// Jogo só de PC (decisão do Anderson, 21/12/2026, fim da tarde):
+// celular foi cortado depois de uma tarde inteira de testes —
+// inclinação, gestos, TTS próprio e botões na tela, um por um, não
+// chegaram num controle bom pra quem joga ouvindo. Anúncios pelo
+// leitor de tela, como em todo jogo acessível.
+import { loadSettings, saveSettings } from "./settings.js?v=21";
+import { createRenderer } from "./render.js?v=21";
 
 let lang = detectLang();
 let t = makeT(lang);
@@ -34,14 +34,8 @@ const game = createGame();
 const renderer = createRenderer(els.canvas);
 const settings = loadSettings();
 let input = null;
-let touchUiShown = false;
 let raf = null;
 let lastTs = 0;
-
-// Capacidade de toque pelo hardware (maxTouchPoints): decide só se os
-// botões de voo aparecem. Nada de detecção de leitor de tela — com
-// botões, o jogo não precisa saber.
-const isTouchDevice = () => (navigator.maxTouchPoints || 0) > 0 || "ontouchstart" in window;
 
 function announce(text) {
   // Troca o conteúdo com um respiro pra o leitor de tela reler repetições.
@@ -66,11 +60,6 @@ function applyLang() {
   $("vol-music-label").textContent = t("volMusic");
   $("vol-sfx-label").textContent = t("volSfx");
   $("options-back").textContent = t("optionsBack");
-  $("btn-left").textContent = t("btnLeft");
-  $("btn-right").textContent = t("btnRight");
-  $("btn-up").textContent = t("btnUp");
-  $("btn-down").textContent = t("btnDown");
-  $("btn-drop").textContent = t("btnDrop");
   updateHud();
   document.querySelectorAll("[data-lang]").forEach((b) =>
     b.classList.toggle("active", b.dataset.lang === lang));
@@ -219,10 +208,6 @@ async function beginRace() {
   };
   if (input) input.dispose();
   input = createKeyboardInput(handlers);
-  if (isTouchDevice() && !touchUiShown) {
-    touchUiShown = true;
-    $("touch-controls").hidden = false;
-  }
   lastTs = performance.now();
   cancelAnimationFrame(raf);
   raf = requestAnimationFrame(loop);
@@ -231,15 +216,6 @@ async function beginRace() {
 
 els.start.addEventListener("click", beginRace);
 els.again.addEventListener("click", beginRace);
-
-// Botões de voo do celular: mesmos comandos das setas e do Espaço.
-// Funcionam com o dedo e com o TalkBack ligado (foco + toque duplo) —
-// os anúncios saem pelo leitor de tela, pela região de avisos.
-$("btn-left").addEventListener("click", () => { if (!els.game.hidden) game.moveLane(-1); });
-$("btn-right").addEventListener("click", () => { if (!els.game.hidden) game.moveLane(1); });
-$("btn-up").addEventListener("click", () => { if (!els.game.hidden) game.stepAltitude(1); });
-$("btn-down").addEventListener("click", () => { if (!els.game.hidden) game.stepAltitude(-1); });
-$("btn-drop").addEventListener("click", () => { if (!els.game.hidden) game.drop(); });
 
 // --- Menu de Opções (só volumes) ---
 function syncOptionsUi() {
