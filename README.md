@@ -36,7 +36,8 @@ a longer fall and worse aim.
 
 - `js/logic.js` — regras puras (testável sem navegador) / pure rules
 - `js/i18n.js` — todas as strings PT/EN / every PT/EN string
-- `js/input.js` — teclado (PC); inclinação do celular vem na Fatia 2 / keyboard (PC); phone tilt lands in Slice 2
+- `js/input.js` — teclado / keyboard
+- `js/input-gamepad.js` — controle (Gamepad API, mapeamento padrão) / gamepad (Gamepad API, standard mapping)
 - `js/audio.js` — toca os WAVs / plays the WAV files
 - `js/render.js` — visual em canvas, formas flat / canvas visuals, flat shapes
 - `audio/specs/` — receitas Genny dos sons / Genny sound recipes
@@ -45,15 +46,31 @@ a longer fall and worse aim.
 Tema da corrida / Run theme: **Jingle Bells** (domínio público / public domain)
 em arranjo country — banjo, rabeca, baixo boom-chick e sininhos.
 
+## Problemas conhecidos / Known issues
+
+- **PT:** Sem suporte nativo de toque no celular. Inclinação, gestos, voz
+  própria (TTS) e botões na tela foram testados em 21/12/2026 e nenhum
+  chegou num controle bom pra quem joga ouvindo, então o jogo é **só de
+  PC** por enquanto. No celular, dá pra jogar conectando um **teclado**
+  ou um **controle** (o suporte a controle usa o mapeamento padrão da
+  Gamepad API e ainda não foi validado num controle de verdade).
+- **EN:** No native phone touch support. Tilt, gestures, built-in voice
+  (TTS) and on-screen buttons were all tested on 2026-12-21 and none made
+  a good control scheme for playing by ear, so the game is **PC-only** for
+  now. On a phone, you can play with a connected **keyboard** or a
+  **gamepad** (gamepad support uses the standard Gamepad API mapping and
+  has not been validated on real hardware yet).
+
 ## Estado / Status
 
-Fatias 1 e 2A no ar (voo e entrega no PC; batidas na chaminé ao voar rente,
-com aviso sonoro de telhado; janela aberta que vê quem passa baixo na faixa
-dela). Falta a Fatia 2B: controle por inclinação do celular. Vozes do Noel
-(PT/EN, gravadas pelo Anderson) entram depois que o jogo estiver rodando.
+Jogo completo no PC: voo e entrega, batidas na chaminé ao voar rente (com
+aviso sonoro de telhado), janela aberta que vê quem passa baixo na faixa
+dela, power-ups (estrela, neve mágica e o helicóptero da Patrulha do
+Natal), altura em três degraus, velocidade constante e suporte a controle.
+Vozes do Noel (PT/EN, gravadas pelo Anderson) entram depois.
 
-Slices 1 and 2A are live (flight and delivery on PC; chimney crashes when
-skimming rooftops, with a roof proximity warning; open windows that spot
-whoever crosses low in their lane). Still to come, Slice 2B: phone tilt
-controls. Santa's voices (PT/EN, recorded by Anderson) come after the game
-is running.
+The game is complete on PC: flight and delivery, chimney crashes when
+skimming rooftops (with a roof proximity warning), open windows that spot
+whoever crosses low in their lane, power-ups (star, magic snow and the
+Christmas Patrol helicopter), three altitude steps, constant speed and
+gamepad support. Santa's voices (PT/EN, recorded by Anderson) come later.

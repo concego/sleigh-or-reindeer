@@ -1,16 +1,17 @@
 // main.js — liga menu, jogo, som, entrada e tela. Só orquestra;
 // regra é do logic.js, texto é do i18n.js.
-import { createGame, endingFor } from "./logic.js?v=21";
-import { detectLang, saveLang, makeT } from "./i18n.js?v=21";
-import { createAudio } from "./audio.js?v=21";
-import { createKeyboardInput } from "./input.js?v=21";
+import { createGame, endingFor } from "./logic.js?v=22";
+import { detectLang, saveLang, makeT } from "./i18n.js?v=22";
+import { createAudio } from "./audio.js?v=22";
+import { createKeyboardInput } from "./input.js?v=22";
+import { createGamepadInput } from "./input-gamepad.js?v=22";
 // Jogo só de PC (decisão do Anderson, 21/12/2026, fim da tarde):
 // celular foi cortado depois de uma tarde inteira de testes —
 // inclinação, gestos, TTS próprio e botões na tela, um por um, não
 // chegaram num controle bom pra quem joga ouvindo. Anúncios pelo
 // leitor de tela, como em todo jogo acessível.
-import { loadSettings, saveSettings } from "./settings.js?v=21";
-import { createRenderer } from "./render.js?v=21";
+import { loadSettings, saveSettings } from "./settings.js?v=22";
+import { createRenderer } from "./render.js?v=22";
 
 let lang = detectLang();
 let t = makeT(lang);
@@ -31,6 +32,11 @@ const els = {
 
 const audio = createAudio();
 const game = createGame();
+const gamepad = createGamepadInput({
+  onLane: (d) => game.moveLane(d),
+  onDrop: () => game.drop(),
+  onAltitude: (d) => game.stepAltitude(d),
+});
 const renderer = createRenderer(els.canvas);
 const settings = loadSettings();
 let input = null;
@@ -176,6 +182,7 @@ function showResult(ev) {
 
 function loop(ts) {
   if (game.phase !== "running") return;
+  gamepad.poll();
   const dt = Math.min(0.05, (ts - lastTs) / 1000 || 0);
   lastTs = ts;
   game.update(dt);
