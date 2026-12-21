@@ -15,7 +15,7 @@ const els = {
   title: $("title"), subtitle: $("subtitle"), tagline: $("tagline"),
   start: $("start-btn"), howTitle: $("how-title"), howBody: $("how-body"),
   score: $("hud-score"), sack: $("hud-sack"), lost: $("hud-lost"), alt: $("hud-alt"),
-  crash: $("hud-crash"), seen: $("hud-seen"),
+  crash: $("hud-crash"), seen: $("hud-seen"), camo: $("hud-camo"),
   announcer: $("announcer"), canvas: $("canvas"),
   finalText: $("final-text"), finalScore: $("final-score"),
   again: $("again-btn"), back: $("back-btn"),
@@ -57,6 +57,7 @@ function updateHud() {
   els.alt.textContent = `${t("altitude")}: ${Math.round(game.altitude * 100)}%`;
   els.crash.textContent = `${t("crashes")}: ${game.crashStrikes}/3`;
   els.seen.textContent = `${t("seenLabel")}: ${game.seenStrikes}/3`;
+  els.camo.textContent = game.camoLeft > 0 ? `${t("camoLabel")}: ${Math.ceil(game.camoLeft)}s` : "";
 }
 
 const LANE_ANNOUNCE = ["houseLeft", "houseCenter", "houseRight"];
@@ -96,6 +97,38 @@ function handleEvents() {
         audio.play("seen", { gain: 0.95 });
         announce(t("seenMsg", { n: ev.strikes }));
         updateHud();
+        break;
+      case "heliSpawn": audio.play("heli", { gain: 0.9, pan: (ev.lane - 1) * 0.65 }); break;
+      case "heli":
+        audio.play("heli", { gain: 0.7, pan: (ev.lane - 1) * 0.65 });
+        announce(t("heliShout"));
+        break;
+      case "heliCaught":
+        audio.play("catchSnd", { gain: 0.95 });
+        announce(t("heliCaught", { n: ev.strikes }));
+        updateHud();
+        break;
+      case "heliMissed":
+        audio.play("lost", { gain: 0.9 });
+        announce(t("heliMissed"));
+        break;
+      case "pickupCue":
+        audio.play(ev.kind === "star" ? "star" : "snow", {
+          gain: 0.55 + ev.stage * 0.25, pan: (ev.lane - 1) * 0.65,
+        });
+        break;
+      case "star":
+        audio.play("starGet", { gain: 0.95 });
+        announce(t("starMsg"));
+        updateHud();
+        break;
+      case "snow":
+        audio.play("camo", { gain: 0.9 });
+        announce(t("snowMsg"));
+        break;
+      case "camoEnd":
+        audio.play("camoEnd", { gain: 0.8 });
+        announce(t("camoEndMsg"));
         break;
       case "drop": audio.play("drop", { gain: 0.8 }); break;
       case "outcome": {

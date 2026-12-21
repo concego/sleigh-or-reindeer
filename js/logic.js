@@ -22,6 +22,14 @@ export const CONFIG = {
   crashAltitude: 0.18,  // abaixo disso, cruzar fileira = bater na chaminé
   seenAltitude: 0.45,   // abaixo disso, na faixa da janela aberta = ser visto
   windowChance: 0.5,    // chance de uma fileira ter janela aberta
+  heliChance: 0.5,      // chance de a Patrulha tentar devolver um perdido
+  starEvery: 6,         // fileiras entre estrelas
+  snowEvery: 9,         // fileiras entre neves mágicas
+  starMinAlt: 0.65,     // estrela só se pega voando alto
+  snowAltMin: 0.3,      // neve mágica se pega em altitude média
+  snowAltMax: 0.7,
+  starPresents: 3,
+  camoDuration: 10,     // segundos de camuflagem da neve mágica
   startSpeed: 150,      // unidades/s
   speedGainPerRow: 2.5, // acelera devagar
   maxSpeed: 235,
@@ -56,6 +64,11 @@ export function createGame(rng = Math.random) {
     rowsPassed: 0,
     spawnIn: CONFIG.firstRowDistance,
     rows: [],         // {dist, targetLane, windowLane, announced, cueStage, warnStage, crossed}
+    heli: null,       // {dist, lane, announced} — Patrulha do Natal
+    pickup: null,     // {kind: star|snow, dist, lane, cueStage}
+    camoLeft: 0,      // segundos de camuflagem restantes
+    rowsSinceStar: 0,
+    rowsSinceSnow: 0,
     present: null,    // {fallLeft, fallTotal, lane}
     endReason: null,  // sack | lost | crashes | seen
     events: [],       // eventos do frame pra som/anúncio/render
@@ -69,6 +82,18 @@ export function createGame(rng = Math.random) {
     const windowLane = rng() < CONFIG.windowChance ? Math.floor(rng() * CONFIG.lanes) : -1;
     g.rows.push({ dist: SPAWN_DIST, targetLane, windowLane, announced: false, cueStage: 0, warnStage: 0, crossed: false });
     g.speed = Math.min(CONFIG.maxSpeed, g.speed + CONFIG.speedGainPerRow);
+    // Powerups: um por vez, nunca junto com o helicóptero.
+    g.rowsSinceStar += 1;
+    g.rowsSinceSnow += 1;
+    if (!g.pickup && !g.heli) {
+      if (g.rowsSinceStar >= CONFIG.starEvery) {
+        g.pickup = { kind: "star", dist: SPAWN_DIST, lane: Math.floor(rng() * CONFIG.lanes), cueStage: 0 };
+        g.rowsSinceStar = 0;
+      } else if (g.rowsSinceSnow >= CONFIG.snowEvery) {
+        g.pickup = { kind: "snow", dist: SPAWN_DIST, lane: Math.floor(rng() * CONFIG.lanes), cueStage: 0 };
+        g.rowsSinceSnow = 0;
+      }
+    }
   }
 
   g.start = () => {
@@ -78,6 +103,8 @@ export function createGame(rng = Math.random) {
     g.lane = 1; g.altitude = 0.45; g.speed = CONFIG.startSpeed;
     g.rowsPassed = 0; g.spawnIn = CONFIG.firstRowDistance;
     g.rows = []; g.present = null; g.endReason = null;
+    g.heli = null; g.pickup = null; g.camoLeft = 0;
+    g.rowsSinceStar = 0; g.rowsSinceSnow = 0;
     g._prevAltDir = 0; g._altTickIn = 0;
     spawnRow();
   };
@@ -122,6 +149,13 @@ export function createGame(rng = Math.random) {
     emit("outcome", { outcome, points: CONFIG.points[outcome], lane: p.lane });
     if (g.lostStrikes >= CONFIG.maxLost) return endGame("lost");
     if (g.sack <= 0) return endGame("sack");
+    // Patrulha do Natal: às vezes tenta devolver o presente perdido.
+    // (Se a noite acabou neste lançamento, não há resgate.)
+    if (outcome === "lost" && !g.heli && rng() < CONFIG.heliChance) {
+      const lane = Math.floor(rng() * CONFIG.lanes);
+      g.heli = { dist: SPAWN_DIST, lane, announced: false };
+      emit("heliSpawn", { lane });
+    }
   }
 
   function endGame(reason) {
@@ -137,7 +171,7 @@ export function createGame(rng = Math.random) {
       g.crashStrikes += 1;
       emit("crash", { strikes: g.crashStrikes });
       if (g.crashStrikes >= CONFIG.maxCrashes) endGame("crashes");
-    } else if (r.windowLane === g.lane && g.altitude < CONFIG.seenAltitude) {
+    } else if (g.camoLeft <= 0 && r.windowLane === g.lane && g.altitude < CONFIG.seenAltitude) {
       g.seenStrikes += 1;
       emit("seen", { strikes: g.seenStrikes, lane: r.windowLane });
       if (g.seenStrikes >= CONFIG.maxSeen) endGame("seen");
@@ -202,6 +236,56 @@ export function createGame(rng = Math.random) {
     const before = g.rows.length;
     g.rows = g.rows.filter((r) => r.dist > -90);
     g.rowsPassed += before - g.rows.length;
+    // Camuflagem da neve mágica: conta o tempo e avisa ao acabar.
+    if (g.camoLeft > 0) {
+      g.camoLeft -= dt;
+      if (g.camoLeft <= 0) { g.camoLeft = 0; emit("camoEnd", {}); }
+    }
+    // Helicóptero da Patrulha: desce até o Noel; a pegada é a faixa.
+    if (g.heli) {
+      const h = g.heli;
+      const wasAhead = h.dist > 0;
+      h.dist -= step;
+      if (!h.announced && h.dist <= 300) {
+        h.announced = true;
+        emit("heli", { lane: h.lane });
+      }
+      if (wasAhead && h.dist <= 0) {
+        g.heli = null;
+        if (g.lane === h.lane) {
+          g.sack += 1;
+          g.lostStrikes = Math.max(0, g.lostStrikes - 1);
+          emit("heliCaught", { strikes: g.lostStrikes });
+        } else {
+          emit("heliMissed", {});
+        }
+      }
+    }
+    // Powerup flutuando (estrela ou neve mágica).
+    if (g.pickup) {
+      const p = g.pickup;
+      const wasAhead = p.dist > 0;
+      p.dist -= step;
+      const PICKUP_CUES = [300, 150];
+      while (p.cueStage < PICKUP_CUES.length && p.dist <= PICKUP_CUES[p.cueStage]) {
+        emit("pickupCue", { kind: p.kind, lane: p.lane, stage: p.cueStage });
+        p.cueStage += 1;
+      }
+      if (wasAhead && p.dist <= 0) {
+        g.pickup = null;
+        if (g.lane === p.lane) {
+          if (p.kind === "star" && g.altitude >= CONFIG.starMinAlt) {
+            g.sack += CONFIG.starPresents;
+            emit("star", {});
+          } else if (p.kind === "snow" && g.altitude >= CONFIG.snowAltMin && g.altitude <= CONFIG.snowAltMax) {
+            g.camoLeft = CONFIG.camoDuration;
+            emit("snow", {});
+          }
+        }
+      } else if (p.dist <= -90) {
+        g.pickup = null;
+      }
+    }
     if (g.present) {
       g.present.fallLeft -= dt;
       if (g.present.fallLeft <= 0) resolvePresent();

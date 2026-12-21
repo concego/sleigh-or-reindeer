@@ -135,6 +135,49 @@ export function createRenderer(canvas) {
       }
     }
 
+    // powerup flutuando: estrela no alto, floco de neve mágica no meio
+    if (g.pickup) {
+      const p = g.pickup;
+      const px = PLAYER_X + p.dist * 1.55;
+      const alt = p.kind === "star" ? 0.85 : 0.5;
+      const py = LANE_Y[p.lane] - 96 - alt * 190;
+      if (p.kind === "star") {
+        ctx.fillStyle = "#ffe95e";
+        ctx.font = "34px serif"; ctx.textAlign = "center";
+        ctx.fillText("★", px, py + 10);
+      } else {
+        ctx.strokeStyle = "#bfefff"; ctx.lineWidth = 3;
+        for (let a = 0; a < 3; a++) {
+          const ang = (a * Math.PI) / 3 + now / 900;
+          ctx.beginPath();
+          ctx.moveTo(px - Math.cos(ang) * 13, py - Math.sin(ang) * 13);
+          ctx.lineTo(px + Math.cos(ang) * 13, py + Math.sin(ang) * 13);
+          ctx.stroke();
+        }
+        ctx.fillStyle = "#e8fbff";
+        ctx.beginPath(); ctx.arc(px, py, 4, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+
+    // helicóptero da Patrulha do Natal: desce até a altura do Noel
+    if (g.heli) {
+      const hx = PLAYER_X + g.heli.dist * 1.55;
+      const hy = playerY({ lane: g.heli.lane, altitude: g.altitude }) - 6;
+      ctx.save(); ctx.translate(hx, hy);
+      ctx.fillStyle = "#3f7d4e";
+      ctx.beginPath(); ctx.ellipse(0, 0, 30, 14, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillRect(-52, -4, 26, 6); // cauda
+      ctx.fillRect(-56, -14, 5, 14);
+      ctx.strokeStyle = "#dfe9f5"; ctx.lineWidth = 3;
+      const rot = Math.sin(now / 28) * 4;
+      ctx.beginPath(); ctx.moveTo(-26, -18); ctx.lineTo(26 + rot, -18); ctx.stroke();
+      ctx.fillStyle = "#ffd76a"; // presente pendurado
+      ctx.fillRect(-6, 16, 12, 12);
+      ctx.strokeStyle = "#999"; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(0, 12); ctx.lineTo(0, 16); ctx.stroke();
+      ctx.restore();
+    }
+
     // presente caindo
     if (g.present) {
       const p = g.present;
@@ -150,6 +193,11 @@ export function createRenderer(canvas) {
     // sacudida da batida
     let jx = 0, jy = 0;
     if (now < shakeUntil) { jx = (Math.random() * 2 - 1) * 7; jy = (Math.random() * 2 - 1) * 5; }
+    // halo da camuflagem (neve mágica)
+    if (g.camoLeft > 0) {
+      ctx.fillStyle = "rgba(210, 245, 255, 0.35)";
+      ctx.beginPath(); ctx.ellipse(PLAYER_X + jx, playerY(g) + jy - 12, 62, 48, 0, 0, Math.PI * 2); ctx.fill();
+    }
     reindeer(PLAYER_X + jx, playerY(g) + jy, now / 1000);
 
     // neve caindo
