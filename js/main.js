@@ -1,17 +1,17 @@
 // main.js — liga menu, jogo, som, entrada e tela. Só orquestra;
 // regra é do logic.js, texto é do i18n.js.
-import { createGame, endingFor } from "./logic.js?v=22";
-import { detectLang, saveLang, makeT } from "./i18n.js?v=22";
-import { createAudio } from "./audio.js?v=22";
-import { createKeyboardInput } from "./input.js?v=22";
-import { createGamepadInput } from "./input-gamepad.js?v=22";
+import { createGame, endingFor } from "./logic.js?v=23";
+import { detectLang, saveLang, makeT } from "./i18n.js?v=23";
+import { createAudio } from "./audio.js?v=23";
+import { createKeyboardInput } from "./input.js?v=23";
+import { createGamepadInput } from "./input-gamepad.js?v=23";
 // Jogo só de PC (decisão do Anderson, 21/12/2026, fim da tarde):
 // celular foi cortado depois de uma tarde inteira de testes —
 // inclinação, gestos, TTS próprio e botões na tela, um por um, não
 // chegaram num controle bom pra quem joga ouvindo. Anúncios pelo
 // leitor de tela, como em todo jogo acessível.
-import { loadSettings, saveSettings } from "./settings.js?v=22";
-import { createRenderer } from "./render.js?v=22";
+import { loadSettings, saveSettings } from "./settings.js?v=23";
+import { createRenderer } from "./render.js?v=23";
 
 let lang = detectLang();
 let t = makeT(lang);
@@ -103,7 +103,6 @@ function handleEvents() {
         break;
       case "lane": audio.play("lane", { gain: 1, pan: (ev.lane - 1) * 0.65 }); break;
       case "altStart": audio.play(ev.dir > 0 ? "climb" : "descend", { gain: 0.9 }); break;
-      case "altTick": audio.play(ev.dir > 0 ? "climb" : "descend", { gain: 0.5 }); break;
       case "altLimit": audio.play("limit", { gain: 0.85 }); break;
       case "window": audio.play("window", { gain: 0.8, pan: (ev.lane - 1) * 0.65 }); break;
       case "roofWarn": audio.play("roofwarn", { gain: 0.45 + ev.stage * 0.14 }); break;
@@ -119,7 +118,6 @@ function handleEvents() {
         announce(t("seenMsg", { n: ev.strikes }));
         updateHud();
         break;
-      case "heliSpawn": audio.play("heli", { gain: 0.9, pan: (ev.lane - 1) * 0.65 }); break;
       case "heli":
         audio.play("heli", { gain: 0.7, pan: (ev.lane - 1) * 0.65 });
         announce(t("heliShout"));

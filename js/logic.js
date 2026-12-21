@@ -109,7 +109,7 @@ export function createGame(rng = Math.random) {
     g.rows = []; g.present = null; g.endReason = null;
     g.heli = null; g.pickup = null; g.camoLeft = 0;
     g.rowsSinceStar = 0; g.rowsSinceSnow = 0;
-    g._prevAltDir = 0; g._altTickIn = 0;
+    g._prevAltDir = 0;
     spawnRow();
   };
 
@@ -167,7 +167,8 @@ export function createGame(rng = Math.random) {
     if (outcome === "lost" && !g.heli && rng() < CONFIG.heliChance) {
       const lane = Math.floor(rng() * CONFIG.lanes);
       g.heli = { dist: SPAWN_DIST, lane, announced: false };
-      emit("heliSpawn", { lane });
+      // Sem som no surgimento: o som do helicóptero toca uma vez só,
+      // no grito ("Ei Noel!") — tocar nos dois momentos soava duplicado.
     }
   }
 
@@ -198,8 +199,10 @@ export function createGame(rng = Math.random) {
   // o loop principal ler. Quem lê é quem limpa (main.js, após tratar).
   g.update = (dt) => {
     if (g.phase !== "running") return;
-    // Altitude: viaja até o degrau-alvo e para. Som de início ao começar
-    // a subir/descer e repetição baixinho enquanto viaja.
+    // Altitude: viaja até o degrau-alvo e para. UM som por degrau, no
+    // começo da viagem. (A repetição "altTick" era do modelo antigo de
+    // subida contínua; na grade de degraus ela virava eco — o Anderson
+    // ouviu como som duplicado e ele saiu, 21/12/2026.)
     const diff = g._altTarget - g.altitude;
     const dir = Math.abs(diff) < 0.001 ? 0 : Math.sign(diff);
     if (dir !== 0) {
@@ -207,16 +210,7 @@ export function createGame(rng = Math.random) {
       const stepAlt = dir * CONFIG.altitudeRate * dt;
       g.altitude = Math.abs(diff) <= Math.abs(stepAlt) ? g._altTarget : g.altitude + stepAlt;
       const moved = g.altitude !== before;
-      if (dir !== g._prevAltDir) {
-        emit(moved ? "altStart" : "altLimit", { dir });
-        g._altTickIn = 0.38;
-      } else {
-        g._altTickIn -= dt;
-        if (g._altTickIn <= 0) {
-          emit(moved ? "altTick" : "altLimit", { dir });
-          g._altTickIn = 0.38;
-        }
-      }
+      if (dir !== g._prevAltDir) emit(moved ? "altStart" : "altLimit", { dir });
     }
     g._prevAltDir = dir;
     const step = g.speed * dt;
@@ -281,7 +275,9 @@ export function createGame(rng = Math.random) {
       const p = g.pickup;
       const wasAhead = p.dist > 0;
       p.dist -= step;
-      const PICKUP_CUES = [300, 150];
+      // Um aviso só (a 300): dois avisos com o mesmo som o Anderson
+      // ouviu como som duplicado (21/12/2026).
+      const PICKUP_CUES = [300];
       while (p.cueStage < PICKUP_CUES.length && p.dist <= PICKUP_CUES[p.cueStage]) {
         emit("pickupCue", { kind: p.kind, lane: p.lane, stage: p.cueStage });
         p.cueStage += 1;
