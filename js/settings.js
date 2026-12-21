@@ -1,13 +1,16 @@
 // settings.js — preferências do jogador (menu de Opções), salvas no aparelho.
-// announce nasce null: a detecção semeia o padrão na primeira corrida e a
-// pessoa pode trocar nas Opções — detecção não manda pra sempre
-// (regra do Anderson, herdada do Retrievers).
+// Hoje: só os volumes. (Anúncio é sempre o leitor de tela do aparelho e os
+// controles de celular são botões — decisões do Anderson em 21/12/2026,
+// depois de uma tarde de testes com TTS e gestos.)
 const KEY = "sor-settings";
 
 export function loadSettings() {
-  const defaults = { volMaster: 1, volMusic: 0.9, volSfx: 1, announce: null, ttsRate: 1.15 };
+  const defaults = { volMaster: 1, volMusic: 0.9, volSfx: 1 };
   try {
-    return { ...defaults, ...(JSON.parse(localStorage.getItem(KEY)) || {}) };
+    const saved = JSON.parse(localStorage.getItem(KEY)) || {};
+    return { volMaster: saved.volMaster ?? defaults.volMaster,
+             volMusic: saved.volMusic ?? defaults.volMusic,
+             volSfx: saved.volSfx ?? defaults.volSfx };
   } catch { return defaults; }
 }
 

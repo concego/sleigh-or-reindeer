@@ -1,15 +1,16 @@
 // main.js — liga menu, jogo, som, entrada e tela. Só orquestra;
 // regra é do logic.js, texto é do i18n.js.
-import { createGame, endingFor } from "./logic.js?v=18";
-import { detectLang, saveLang, makeT } from "./i18n.js?v=18";
-import { createAudio } from "./audio.js?v=18";
-import { createKeyboardInput } from "./input.js?v=18";
-// Controles de celular por BOTÕES na tela (decisão do Anderson,
-// 21/12/2026): gestos/deliszes morreram depois de uma tarde de testes —
-// botão é botão, funciona com o dedo e com o TalkBack ligado.
-import { loadSettings, saveSettings } from "./settings.js?v=18";
-import { createTts } from "./tts.js?v=18";
-import { createRenderer } from "./render.js?v=18";
+import { createGame, endingFor } from "./logic.js?v=19";
+import { detectLang, saveLang, makeT } from "./i18n.js?v=19";
+import { createAudio } from "./audio.js?v=19";
+import { createKeyboardInput } from "./input.js?v=19";
+// Controles de celular por BOTÕES na tela e anúncios pelo leitor de
+// tela do aparelho (decisões do Anderson, 21/12/2026): gestos e a voz
+// própria (TTS) morreram depois de uma tarde de testes — botão é
+// botão, funciona com o dedo e com o TalkBack ligado, e quem anuncia
+// é o leitor, como em todo jogo acessível.
+import { loadSettings, saveSettings } from "./settings.js?v=19";
+import { createRenderer } from "./render.js?v=19";
 
 let lang = detectLang();
 let t = makeT(lang);
@@ -26,90 +27,26 @@ const els = {
   again: $("again-btn"), back: $("back-btn"),
   optionsBtn: $("options-btn"), options: $("options"),
   volMaster: $("vol-master"), volMusic: $("vol-music"), volSfx: $("vol-sfx"),
-  ttsRate: $("tts-rate"), ttsSample: $("tts-sample"),
-  prerace: $("prerace"), preraceTitle: $("prerace-title"), preraceBody: $("prerace-body"),
-  ready: $("ready-btn"), cancel: $("cancel-btn"),
 };
 
 const audio = createAudio();
 const game = createGame();
 const renderer = createRenderer(els.canvas);
 const settings = loadSettings();
-const tts = createTts(() => lang, () => settings.ttsRate);
 let input = null;
 let touchUiShown = false;
 let raf = null;
 let lastTs = 0;
 
-// Detecção de leitor de tela (heurística honesta): toque de verdade deixa
-// touchstart na página; com TalkBack/VoiceOver ligado, o dedo explora e o
-// toque duplo vira clique SEM touchstart nenhum. Se até o Começar nenhum
-// touchstart apareceu num aparelho de toque, é leitor de tela.
-// (A 1ª versão olhava pointerdown no botão — no aparelho do Anderson o
-// TalkBack dispara pointer junto, e a detecção falhou no teste real.)
-let sawTouch = false;
-let srLikely = false;
-document.addEventListener("touchstart", () => { sawTouch = true; }, { capture: true, passive: true });
-
-// Fluxo pré-corrida em dois tempos (correção do Anderson, 21/12/2026):
-// com o leitor ligado ele aperta "Estou pronto"; aí o jogo ESPERA — ele
-// desliga o leitor do jeito dele e toca em QUALQUER lugar da tela pra
-// começar. Pedir pra ele achar um botão já sem o leitor é impossível:
-// operar o celular guiado só pelo TTS do jogo não existe.
-let waitGo = null;
-function showPrerace() {
-  els.menu.hidden = true;
-  els.result.hidden = true;
-  els.prerace.hidden = false;
-  els.preraceTitle.textContent = t("preraceTitle");
-  els.preraceBody.textContent = t("preraceBody");
-  els.ready.hidden = false;
-  els.cancel.hidden = true;
-  announceBoth(t("preraceBody"));
-  els.ready.focus();
-}
-function exitWaiting() {
-  if (waitGo) {
-    document.removeEventListener("touchstart", waitGo);
-    document.removeEventListener("mousedown", waitGo);
-    waitGo = null;
-  }
-}
-function enterWaiting() {
-  if (waitGo) return; // toque duplo (hábito do TalkBack) não entra duas vezes
-  // Apertou "Estou pronto": cala a explicação na hora. A mensagem de
-  // espera sai SÓ pelo leitor de tela (aria-live): ele ainda está ligado
-  // neste momento, e falar pelo TTS logo depois de um cancel() faz o
-  // Chrome engolir a fala no Android.
-  tts.stop();
-  els.preraceTitle.textContent = t("waitTitle");
-  els.preraceBody.textContent = t("waitBody");
-  els.ready.hidden = true;
-  els.cancel.hidden = false;
-  announceLive(t("waitBody"));
-  els.cancel.focus();
-  waitGo = () => { exitWaiting(); beginRace(); };
-  document.addEventListener("touchstart", waitGo, { once: true });
-  document.addEventListener("mousedown", waitGo, { once: true });
-}
-// Capacidade de toque pelo hardware (maxTouchPoints), não pelo
-// matchMedia("(pointer: coarse)") — no navegador do aparelho do Anderson
-// esse teste falhou e o painel pré-corrida nunca apareceu (teste real).
+// Capacidade de toque pelo hardware (maxTouchPoints): decide só se os
+// botões de voo aparecem. Nada de detecção de leitor de tela — com
+// botões, o jogo não precisa saber.
 const isTouchDevice = () => (navigator.maxTouchPoints || 0) > 0 || "ontouchstart" in window;
-const effAnnounce = () => settings.announce || (srLikely ? "tts" : "sr");
 
 function announce(text) {
-  if (effAnnounce() === "tts" && tts.available()) { tts.speak(text); return; }
   // Troca o conteúdo com um respiro pra o leitor de tela reler repetições.
   els.announcer.textContent = "";
   requestAnimationFrame(() => { els.announcer.textContent = text; });
-}
-// Aviso pré-corrida sai pelos dois canais: o leitor ainda está ligado
-// (pra ler) e o TTS fala de amostra (pra mostrar a voz do jogo).
-function announceBoth(text) {
-  els.announcer.textContent = "";
-  requestAnimationFrame(() => { els.announcer.textContent = text; });
-  if (tts.available()) tts.speak(text);
 }
 
 function applyLang() {
@@ -128,17 +65,7 @@ function applyLang() {
   $("vol-master-label").textContent = t("volMaster");
   $("vol-music-label").textContent = t("volMusic");
   $("vol-sfx-label").textContent = t("volSfx");
-  $("announce-label").textContent = t("announceOpt");
-  $("announce-tts-label").textContent = t("announceTts");
-  $("announce-sr-label").textContent = t("announceSr");
-  $("tts-rate-label").textContent = t("ttsRate");
-  els.ttsSample.textContent = t("ttsSampleBtn");
-  $("tts-note").textContent = t("ttsNote");
   $("options-back").textContent = t("optionsBack");
-  els.preraceTitle.textContent = t("preraceTitle");
-  els.preraceBody.textContent = t("preraceBody");
-  els.ready.textContent = t("readyBtn");
-  els.cancel.textContent = t("cancelBtn");
   $("btn-left").textContent = t("btnLeft");
   $("btn-right").textContent = t("btnRight");
   $("btn-up").textContent = t("btnUp");
@@ -247,9 +174,6 @@ function handleEvents() {
 
 function showResult(ev) {
   raceStarting = false;
-  // Reavalia o leitor na próxima largada: se ele religou o TalkBack pra
-  // navegar no resultado, nenhum toque real vai aparecer até o Começar.
-  sawTouch = false;
   audio.stopAllLoops();
   audio.play(ev.ending === "high" ? "endHigh" : ev.ending === "mid" ? "endMid" : "endLow");
   const reasonKey = { sack: "nightOverSack", lost: "nightOverLost", crashes: "nightOverCrashes", seen: "nightOverSeen" }[ev.reason] || "nightOverSack";
@@ -273,19 +197,6 @@ function loop(ts) {
   if (game.phase === "running") raf = requestAnimationFrame(loop);
 }
 
-async function startGame() {
-  // Detecção: num aparelho de toque, zero touchstart até aqui = leitor.
-  if (isTouchDevice() && !sawTouch) srLikely = true;
-  // Celular + TTS + nenhum toque real até aqui (leitor ligado): entra no
-  // fluxo de desligar o leitor. Se já houve toque real (leitor desligado
-  // ou quem enxerga), começa direto.
-  if (isTouchDevice() && effAnnounce() === "tts" && !sawTouch) {
-    showPrerace();
-    return;
-  }
-  beginRace();
-}
-
 let raceStarting = false;
 async function beginRace() {
   // Trava ANTES do await: toque duplo (hábito do TalkBack) disparava duas
@@ -296,14 +207,11 @@ async function beginRace() {
   audio.setVolumes({ master: settings.volMaster, music: settings.volMusic, sfx: settings.volSfx });
   els.menu.hidden = true;
   els.result.hidden = true;
-  els.prerace.hidden = true;
   els.game.hidden = false;
   game.start();
   updateHud();
   audio.startLoop("theme", 0.5);
   audio.startLoop("wind", 0.14);
-  // Sem fala de largada (decisão do Anderson): longa e sobreporia o jogo.
-  // O destrave do TTS fica só com o resume() antes de cada fala.
   const handlers = {
     onLane: (d) => game.moveLane(d),
     onDrop: () => game.drop(),
@@ -321,34 +229,23 @@ async function beginRace() {
   els.canvas.focus();
 }
 
-els.start.addEventListener("click", startGame);
-els.again.addEventListener("click", startGame);
-els.ready.addEventListener("click", enterWaiting);
+els.start.addEventListener("click", beginRace);
+els.again.addEventListener("click", beginRace);
 
 // Botões de voo do celular: mesmos comandos das setas e do Espaço.
-// Valem com o dedo (leitor desligado, voz do jogo) e com o TalkBack
-// ligado (navegação por foco + toque duplo, anúncios pelo leitor).
+// Funcionam com o dedo e com o TalkBack ligado (foco + toque duplo) —
+// os anúncios saem pelo leitor de tela, pela região de avisos.
 $("btn-left").addEventListener("click", () => { if (!els.game.hidden) game.moveLane(-1); });
 $("btn-right").addEventListener("click", () => { if (!els.game.hidden) game.moveLane(1); });
 $("btn-up").addEventListener("click", () => { if (!els.game.hidden) game.stepAltitude(1); });
 $("btn-down").addEventListener("click", () => { if (!els.game.hidden) game.stepAltitude(-1); });
 $("btn-drop").addEventListener("click", () => { if (!els.game.hidden) game.drop(); });
-els.cancel.addEventListener("click", () => {
-  exitWaiting();
-  els.prerace.hidden = true;
-  els.menu.hidden = false;
-  els.start.focus();
-});
 
-// --- Menu de Opções ---
+// --- Menu de Opções (só volumes) ---
 function syncOptionsUi() {
   els.volMaster.value = Math.round(settings.volMaster * 100);
   els.volMusic.value = Math.round(settings.volMusic * 100);
   els.volSfx.value = Math.round(settings.volSfx * 100);
-  els.ttsRate.value = Math.round(settings.ttsRate * 100);
-  const a = document.querySelector(`input[name="announce"][value="${effAnnounce()}"]`);
-  if (a) a.checked = true;
-  $("tts-note").hidden = effAnnounce() !== "tts";
 }
 function applyVolumes() {
   audio.setVolumes({ master: settings.volMaster, music: settings.volMusic, sfx: settings.volSfx });
@@ -371,21 +268,6 @@ for (const [el, key] of [[els.volMaster, "volMaster"], [els.volMusic, "volMusic"
     applyVolumes();
   });
 }
-document.querySelectorAll('input[name="announce"]').forEach((r) =>
-  r.addEventListener("change", () => {
-    settings.announce = r.value;
-    saveSettings(settings);
-    $("tts-note").hidden = r.value !== "tts";
-  }));
-els.ttsRate.addEventListener("input", () => {
-  settings.ttsRate = Number(els.ttsRate.value) / 100;
-  saveSettings(settings);
-});
-// Amostra pelos dois canais: com o TalkBack ligado, o Chrome cala a voz
-// da página (limitação da plataforma — a amostra "nunca funcionou" nas
-// Opções por isso), então quem fala é o leitor; com o leitor desligado,
-// quem fala é a voz do jogo, na velocidade escolhida.
-els.ttsSample.addEventListener("click", () => announceBoth(t("ttsSample")));
 els.back.addEventListener("click", () => {
   els.result.hidden = true;
   els.menu.hidden = false;
