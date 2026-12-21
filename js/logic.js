@@ -31,8 +31,8 @@ export const CONFIG = {
   starPresents: 3,
   camoDuration: 10,     // segundos de camuflagem da neve mágica
   startSpeed: 150,      // unidades/s
-  speedGainPerRow: 2.5, // acelera devagar
-  maxSpeed: 235,
+  // Velocidade constante a noite toda (decisão de Anderson, 21/12/2026):
+  // com janelas e power-ups disputando a atenção, acelerar virou ruído.
   rowSpacing: 300,      // distância entre fileiras
   firstRowDistance: 420,
   chimneyHalf: 15,      // metade da zona da chaminé (unidades longitudinais)
@@ -81,7 +81,6 @@ export function createGame(rng = Math.random) {
     const targetLane = Math.floor(rng() * CONFIG.lanes);
     const windowLane = rng() < CONFIG.windowChance ? Math.floor(rng() * CONFIG.lanes) : -1;
     g.rows.push({ dist: SPAWN_DIST, targetLane, windowLane, announced: false, cueStage: 0, warnStage: 0, crossed: false });
-    g.speed = Math.min(CONFIG.maxSpeed, g.speed + CONFIG.speedGainPerRow);
     // Powerups: um por vez, nunca junto com o helicóptero.
     g.rowsSinceStar += 1;
     g.rowsSinceSnow += 1;
