@@ -14,7 +14,7 @@ const els = {
   menu: $("menu"), game: $("game"), result: $("result"),
   title: $("title"), subtitle: $("subtitle"), tagline: $("tagline"),
   start: $("start-btn"), howTitle: $("how-title"), howBody: $("how-body"),
-  score: $("hud-score"), sack: $("hud-sack"), lost: $("hud-lost"),
+  score: $("hud-score"), sack: $("hud-sack"), lost: $("hud-lost"), alt: $("hud-alt"),
   announcer: $("announcer"), canvas: $("canvas"),
   finalText: $("final-text"), finalScore: $("final-score"),
   again: $("again-btn"), back: $("back-btn"),
@@ -53,6 +53,7 @@ function updateHud() {
   els.score.textContent = `${t("score")}: ${game.score}`;
   els.sack.textContent = `${t("sack")}: ${game.sack}`;
   els.lost.textContent = `${t("lost")}: ${game.lostStrikes}/3`;
+  els.alt.textContent = `${t("altitude")}: ${Math.round(game.altitude * 100)}%`;
 }
 
 const LANE_ANNOUNCE = ["houseLeft", "houseCenter", "houseRight"];
@@ -75,7 +76,10 @@ function handleEvents() {
           gain: 0.55 + ev.stage * 0.13,
         });
         break;
-      case "lane": audio.play("lane", { gain: 0.7 }); break;
+      case "lane": audio.play("lane", { gain: 1, pan: (ev.lane - 1) * 0.65 }); break;
+      case "altStart": audio.play(ev.dir > 0 ? "climb" : "descend", { gain: 0.9 }); break;
+      case "altTick": audio.play(ev.dir > 0 ? "climb" : "descend", { gain: 0.5 }); break;
+      case "altLimit": audio.play("limit", { gain: 0.85 }); break;
       case "drop": audio.play("drop", { gain: 0.8 }); break;
       case "outcome": {
         audio.play(OUTCOME_SOUND[ev.outcome], { gain: 0.95 });
@@ -110,6 +114,7 @@ function loop(ts) {
   game.setAltitudeDir(input ? input.altitudeDir() : 0);
   game.update(dt);
   handleEvents();
+  game.events.length = 0;
   updateHud();
   renderer.draw(game, ts);
   if (game.phase === "running") raf = requestAnimationFrame(loop);

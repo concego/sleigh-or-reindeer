@@ -69,6 +69,7 @@ export function createGame(rng = Math.random) {
     g.lane = 1; g.altitude = 0.45; g.speed = CONFIG.startSpeed;
     g.rowsPassed = 0; g.spawnIn = CONFIG.firstRowDistance;
     g.rows = []; g.present = null; g.endReason = null;
+    g._prevAltDir = 0; g._altTickIn = 0;
     spawnRow();
   };
 
@@ -120,12 +121,30 @@ export function createGame(rng = Math.random) {
   }
 
   const CUE_DISTANCES = [300, 215, 140, 80];
+  // Os eventos NÃO são limpos aqui: moveLane/drop acontecem fora do
+  // update (vêm do teclado) e os eventos deles precisam sobreviver até
+  // o loop principal ler. Quem lê é quem limpa (main.js, após tratar).
   g.update = (dt) => {
-    g.events.length = 0;
     if (g.phase !== "running") return;
-    if (g._altDir) {
-      g.altitude = Math.min(1, Math.max(0, g.altitude + g._altDir * CONFIG.altitudeRate * dt));
+    // Altitude: som de início ao começar a subir/descer, repetição
+    // enquanto continua, e som de limite ao bater no teto ou no chão.
+    const dir = g._altDir || 0;
+    if (dir !== 0) {
+      const before = g.altitude;
+      g.altitude = Math.min(1, Math.max(0, g.altitude + dir * CONFIG.altitudeRate * dt));
+      const moved = g.altitude !== before;
+      if (dir !== g._prevAltDir) {
+        emit(moved ? "altStart" : "altLimit", { dir });
+        g._altTickIn = 0.38;
+      } else {
+        g._altTickIn -= dt;
+        if (g._altTickIn <= 0) {
+          emit(moved ? "altTick" : "altLimit", { dir });
+          g._altTickIn = 0.38;
+        }
+      }
     }
+    g._prevAltDir = dir;
     const step = g.speed * dt;
     g.spawnIn -= step;
     if (g.spawnIn <= 0) { spawnRow(); g.spawnIn += CONFIG.rowSpacing; }
