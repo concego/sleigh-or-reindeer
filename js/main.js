@@ -26,7 +26,7 @@ const els = {
   volMaster: $("vol-master"), volMusic: $("vol-music"), volSfx: $("vol-sfx"),
   ttsRate: $("tts-rate"), ttsSample: $("tts-sample"),
   prerace: $("prerace"), preraceTitle: $("prerace-title"), preraceBody: $("prerace-body"),
-  ready: $("ready-btn"),
+  ready: $("ready-btn"), cancel: $("cancel-btn"),
 };
 
 const audio = createAudio();
@@ -47,8 +47,43 @@ let lastTs = 0;
 // TalkBack dispara pointer junto, e a detecção falhou no teste real.)
 let sawTouch = false;
 let srLikely = false;
-let preraceDone = false;
 document.addEventListener("touchstart", () => { sawTouch = true; }, { capture: true, passive: true });
+
+// Fluxo pré-corrida em dois tempos (correção do Anderson, 21/12/2026):
+// com o leitor ligado ele aperta "Estou pronto"; aí o jogo ESPERA — ele
+// desliga o leitor do jeito dele e toca em QUALQUER lugar da tela pra
+// começar. Pedir pra ele achar um botão já sem o leitor é impossível:
+// operar o celular guiado só pelo TTS do jogo não existe.
+let waitGo = null;
+function showPrerace() {
+  els.menu.hidden = true;
+  els.result.hidden = true;
+  els.prerace.hidden = false;
+  els.preraceTitle.textContent = t("preraceTitle");
+  els.preraceBody.textContent = t("preraceBody");
+  els.ready.hidden = false;
+  els.cancel.hidden = true;
+  announceBoth(t("preraceBody"));
+  els.ready.focus();
+}
+function exitWaiting() {
+  if (waitGo) {
+    document.removeEventListener("touchstart", waitGo);
+    document.removeEventListener("mousedown", waitGo);
+    waitGo = null;
+  }
+}
+function enterWaiting() {
+  els.preraceTitle.textContent = t("waitTitle");
+  els.preraceBody.textContent = t("waitBody");
+  els.ready.hidden = true;
+  els.cancel.hidden = false;
+  announceBoth(t("waitBody"));
+  els.cancel.focus();
+  waitGo = () => { exitWaiting(); beginRace(); };
+  document.addEventListener("touchstart", waitGo, { once: true });
+  document.addEventListener("mousedown", waitGo, { once: true });
+}
 // Capacidade de toque pelo hardware (maxTouchPoints), não pelo
 // matchMedia("(pointer: coarse)") — no navegador do aparelho do Anderson
 // esse teste falhou e o painel pré-corrida nunca apareceu (teste real).
@@ -95,6 +130,7 @@ function applyLang() {
   els.preraceTitle.textContent = t("preraceTitle");
   els.preraceBody.textContent = t("preraceBody");
   els.ready.textContent = t("readyBtn");
+  els.cancel.textContent = t("cancelBtn");
   updateHud();
   document.querySelectorAll("[data-lang]").forEach((b) =>
     b.classList.toggle("active", b.dataset.lang === lang));
@@ -199,6 +235,9 @@ function handleEvents() {
 function showResult(ev) {
   // Fim da corrida: descarta o deslize — navegação normal de volta.
   if (swipe) { swipe.dispose(); swipe = null; }
+  // Reavalia o leitor na próxima largada: se ele religou o TalkBack pra
+  // navegar no resultado, nenhum toque real vai aparecer até o Começar.
+  sawTouch = false;
   audio.stopAllLoops();
   audio.play(ev.ending === "high" ? "endHigh" : ev.ending === "mid" ? "endMid" : "endLow");
   const reasonKey = { sack: "nightOverSack", lost: "nightOverLost", crashes: "nightOverCrashes", seen: "nightOverSeen" }[ev.reason] || "nightOverSack";
@@ -225,15 +264,11 @@ function loop(ts) {
 async function startGame() {
   // Detecção: num aparelho de toque, zero touchstart até aqui = leitor.
   if (isTouchDevice() && !sawTouch) srLikely = true;
-  // Painel pré-corrida: celular com anúncios por TTS (detectado ou ligado
-  // à mão nas Opções) = avisar pra desligar o leitor antes do voo, senão
-  // os gestos ficam com o TalkBack e o jogo não responde.
-  if (!preraceDone && isTouchDevice() && effAnnounce() === "tts") {
-    els.menu.hidden = true;
-    els.result.hidden = true;
-    els.prerace.hidden = false;
-    announceBoth(t("preraceBody"));
-    els.ready.focus();
+  // Celular + TTS + nenhum toque real até aqui (leitor ligado): entra no
+  // fluxo de desligar o leitor. Se já houve toque real (leitor desligado
+  // ou quem enxerga), começa direto.
+  if (isTouchDevice() && effAnnounce() === "tts" && !sawTouch) {
+    showPrerace();
     return;
   }
   beginRace();
@@ -259,7 +294,9 @@ async function beginRace() {
   input = createKeyboardInput(handlers);
   if (swipe) { swipe.dispose(); swipe = null; }
   if (isTouchDevice()) {
-    swipe = createSwipeInput({ ...handlers, surface: els.canvas });
+    // Superfície é a seção do jogo inteira (HUD + canvas): gesto vale em
+    // qualquer lugar da tela da corrida, sem precisar mirar no canvas.
+    swipe = createSwipeInput({ ...handlers, surface: els.game });
   }
   lastTs = performance.now();
   cancelAnimationFrame(raf);
@@ -269,7 +306,13 @@ async function beginRace() {
 
 els.start.addEventListener("click", startGame);
 els.again.addEventListener("click", startGame);
-els.ready.addEventListener("click", () => { preraceDone = true; beginRace(); });
+els.ready.addEventListener("click", enterWaiting);
+els.cancel.addEventListener("click", () => {
+  exitWaiting();
+  els.prerace.hidden = true;
+  els.menu.hidden = false;
+  els.start.focus();
+});
 
 // --- Menu de Opções ---
 function syncOptionsUi() {
