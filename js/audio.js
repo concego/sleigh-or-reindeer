@@ -28,6 +28,12 @@ const FILES = {
   endLow: "audio/end-low.wav",
   endMid: "audio/end-mid.wav",
   endHigh: "audio/end-high.wav",
+  // Vozes gravadas (21/12/2026): crianças na janela ao ser visto e o
+  // grito da Patrulha no helicóptero — PT/EN, o main escolhe pelo idioma.
+  kidsPt: "audio/voices/window-pt.wav",
+  kidsEn: "audio/voices/window-en.wav",
+  patrolPt: "audio/voices/patrol-pt.wav",
+  patrolEn: "audio/voices/patrol-en.wav",
 };
 
 export function createAudio() {

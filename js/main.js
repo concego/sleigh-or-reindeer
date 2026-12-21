@@ -1,17 +1,17 @@
 // main.js — liga menu, jogo, som, entrada e tela. Só orquestra;
 // regra é do logic.js, texto é do i18n.js.
-import { createGame, endingFor } from "./logic.js?v=23";
-import { detectLang, saveLang, makeT } from "./i18n.js?v=23";
-import { createAudio } from "./audio.js?v=23";
-import { createKeyboardInput } from "./input.js?v=23";
-import { createGamepadInput } from "./input-gamepad.js?v=23";
+import { createGame, endingFor } from "./logic.js?v=24";
+import { detectLang, saveLang, makeT } from "./i18n.js?v=24";
+import { createAudio } from "./audio.js?v=24";
+import { createKeyboardInput } from "./input.js?v=24";
+import { createGamepadInput } from "./input-gamepad.js?v=24";
 // Jogo só de PC (decisão do Anderson, 21/12/2026, fim da tarde):
 // celular foi cortado depois de uma tarde inteira de testes —
 // inclinação, gestos, TTS próprio e botões na tela, um por um, não
 // chegaram num controle bom pra quem joga ouvindo. Anúncios pelo
 // leitor de tela, como em todo jogo acessível.
-import { loadSettings, saveSettings } from "./settings.js?v=23";
-import { createRenderer } from "./render.js?v=23";
+import { loadSettings, saveSettings } from "./settings.js?v=24";
+import { createRenderer } from "./render.js?v=24";
 
 let lang = detectLang();
 let t = makeT(lang);
@@ -114,12 +114,16 @@ function handleEvents() {
         updateHud();
         break;
       case "seen":
-        audio.play("seen", { gain: 0.95 });
+        // Voz das crianças na janela ("Papai Noel!" / "It's Santa!"),
+        // no idioma do jogo, com pan pra faixa da janela.
+        audio.play(lang === "pt" ? "kidsPt" : "kidsEn", { gain: 1, pan: (ev.lane - 1) * 0.65 });
         announce(t("seenMsg", { n: ev.strikes }));
         updateHud();
         break;
       case "heli":
-        audio.play("heli", { gain: 0.7, pan: (ev.lane - 1) * 0.65 });
+        // O grito da Patrulha com voz de verdade ("Ei, Noel!" /
+        // "Hey, Santa!", com efeito de rádio), no idioma do jogo.
+        audio.play(lang === "pt" ? "patrolPt" : "patrolEn", { gain: 1, pan: (ev.lane - 1) * 0.65 });
         announce(t("heliShout"));
         break;
       case "heliCaught":
