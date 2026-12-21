@@ -17,6 +17,11 @@ export const CONFIG = {
   points: { chimney: 100, roof: 50, neighbor: 25, lost: 0 },
   bands: { mid: 750, high: 1400 },
   maxLost: 3,
+  maxCrashes: 3,
+  maxSeen: 3,
+  crashAltitude: 0.18,  // abaixo disso, cruzar fileira = bater na chaminé
+  seenAltitude: 0.45,   // abaixo disso, na faixa da janela aberta = ser visto
+  windowChance: 0.5,    // chance de uma fileira ter janela aberta
   startSpeed: 150,      // unidades/s
   speedGainPerRow: 2.5, // acelera devagar
   maxSpeed: 235,
@@ -43,14 +48,16 @@ export function createGame(rng = Math.random) {
     score: 0,
     sack: CONFIG.sackSize,
     lostStrikes: 0,
+    crashStrikes: 0,
+    seenStrikes: 0,
     lane: 1,          // 0 esq, 1 centro, 2 dir
     altitude: 0.45,   // 0 = rente ao telhado, 1 = bem alto
     speed: CONFIG.startSpeed,
     rowsPassed: 0,
     spawnIn: CONFIG.firstRowDistance,
-    rows: [],         // {dist, targetLane, cued: [bool...]}
+    rows: [],         // {dist, targetLane, windowLane, announced, cueStage, warnStage, crossed}
     present: null,    // {fallLeft, fallTotal, lane}
-    endReason: null,  // sack | lost
+    endReason: null,  // sack | lost | crashes | seen
     events: [],       // eventos do frame pra som/anúncio/render
   };
 
@@ -59,13 +66,15 @@ export function createGame(rng = Math.random) {
   const SPAWN_DIST = 470;
   function spawnRow() {
     const targetLane = Math.floor(rng() * CONFIG.lanes);
-    g.rows.push({ dist: SPAWN_DIST, targetLane, announced: false, cueStage: 0 });
+    const windowLane = rng() < CONFIG.windowChance ? Math.floor(rng() * CONFIG.lanes) : -1;
+    g.rows.push({ dist: SPAWN_DIST, targetLane, windowLane, announced: false, cueStage: 0, warnStage: 0, crossed: false });
     g.speed = Math.min(CONFIG.maxSpeed, g.speed + CONFIG.speedGainPerRow);
   }
 
   g.start = () => {
     g.phase = "running";
     g.score = 0; g.sack = CONFIG.sackSize; g.lostStrikes = 0;
+    g.crashStrikes = 0; g.seenStrikes = 0;
     g.lane = 1; g.altitude = 0.45; g.speed = CONFIG.startSpeed;
     g.rowsPassed = 0; g.spawnIn = CONFIG.firstRowDistance;
     g.rows = []; g.present = null; g.endReason = null;
@@ -120,7 +129,23 @@ export function createGame(rng = Math.random) {
     emit("end", { reason, score: g.score, ending: endingFor(g.score) });
   }
 
+  // Cruzamento da fileira (dist passa de positivo pra <= 0):
+  // rente ao telhado bate na chaminé; baixo, na faixa da janela
+  // aberta, é visto. Batida tem prioridade (quem bate não é "visto").
+  function crossRow(r) {
+    if (g.altitude < CONFIG.crashAltitude) {
+      g.crashStrikes += 1;
+      emit("crash", { strikes: g.crashStrikes });
+      if (g.crashStrikes >= CONFIG.maxCrashes) endGame("crashes");
+    } else if (r.windowLane === g.lane && g.altitude < CONFIG.seenAltitude) {
+      g.seenStrikes += 1;
+      emit("seen", { strikes: g.seenStrikes, lane: r.windowLane });
+      if (g.seenStrikes >= CONFIG.maxSeen) endGame("seen");
+    }
+  }
+
   const CUE_DISTANCES = [300, 215, 140, 80];
+  const WARN_DISTANCES = [170, 120, 75, 35];
   // Os eventos NÃO são limpos aqui: moveLane/drop acontecem fora do
   // update (vêm do teclado) e os eventos deles precisam sobreviver até
   // o loop principal ler. Quem lê é quem limpa (main.js, após tratar).
@@ -149,14 +174,28 @@ export function createGame(rng = Math.random) {
     g.spawnIn -= step;
     if (g.spawnIn <= 0) { spawnRow(); g.spawnIn += CONFIG.rowSpacing; }
     for (const r of g.rows) {
+      const wasAhead = r.dist > 0;
       r.dist -= step;
       if (!r.announced && r.dist <= CUE_DISTANCES[0]) {
         r.announced = true;
         emit("target", { lane: r.targetLane, dist: r.dist });
+        if (r.windowLane >= 0) emit("window", { lane: r.windowLane });
       }
       while (r.cueStage < CUE_DISTANCES.length && r.dist <= CUE_DISTANCES[r.cueStage]) {
         emit("cue", { stage: r.cueStage, laneOffset: r.targetLane - g.lane, dist: r.dist });
         r.cueStage += 1;
+      }
+      // Aviso de telhado: só na faixa de perigo (rente), acelerando.
+      if (g.altitude < CONFIG.crashAltitude) {
+        while (r.warnStage < WARN_DISTANCES.length && r.dist <= WARN_DISTANCES[r.warnStage] && r.dist > 0) {
+          emit("roofWarn", { stage: r.warnStage, dist: r.dist });
+          r.warnStage += 1;
+        }
+      }
+      if (wasAhead && r.dist <= 0 && !r.crossed) {
+        r.crossed = true;
+        crossRow(r);
+        if (g.phase !== "running") return;
       }
     }
     // Fileiras que já passaram longe são removidas (casa pulada: sem custo).

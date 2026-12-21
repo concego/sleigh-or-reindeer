@@ -47,10 +47,13 @@ em arranjo country — banjo, rabeca, baixo boom-chick e sininhos.
 
 ## Estado / Status
 
-Fatia 1 (voo e entrega no PC). Batidas, janelas/ser visto e controle por
-inclinação do celular entram na Fatia 2. Vozes do Noel (PT/EN, gravadas pelo
-Anderson) entram depois que o jogo estiver rodando.
+Fatias 1 e 2A no ar (voo e entrega no PC; batidas na chaminé ao voar rente,
+com aviso sonoro de telhado; janela aberta que vê quem passa baixo na faixa
+dela). Falta a Fatia 2B: controle por inclinação do celular. Vozes do Noel
+(PT/EN, gravadas pelo Anderson) entram depois que o jogo estiver rodando.
 
-Slice 1 (flight and delivery on PC). Collisions, windows/being seen and
-phone tilt controls land in Slice 2. Santa's voices (PT/EN, recorded by
-Anderson) come after the game is running.
+Slices 1 and 2A are live (flight and delivery on PC; chimney crashes when
+skimming rooftops, with a roof proximity warning; open windows that spot
+whoever crosses low in their lane). Still to come, Slice 2B: phone tilt
+controls. Santa's voices (PT/EN, recorded by Anderson) come after the game
+is running.

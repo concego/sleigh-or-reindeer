@@ -14,8 +14,9 @@ export function createRenderer(canvas) {
     x: Math.random() * W, y: Math.random() * H, s: Math.random() * 2 + 0.6, v: Math.random() * 22 + 10,
   }));
   let flash = null; // {text, color, until}
+  let shakeUntil = 0;
 
-  function house(x, y, scale, color, isTarget) {
+  function house(x, y, scale, color, isTarget, hasOpenWindow) {
     const w = 120 * scale, h = 74 * scale;
     ctx.fillStyle = color;
     ctx.fillRect(x - w / 2, y - h, w, h);
@@ -41,6 +42,17 @@ export function createRenderer(canvas) {
     ctx.fillRect(x - 10 * scale, y - 30 * scale, 20 * scale, 30 * scale);
     ctx.fillStyle = "#ffd76a";
     ctx.fillRect(x - w * 0.32, y - h + 18 * scale, 16 * scale, 16 * scale);
+    if (hasOpenWindow) {
+      // janela aberta: luz forte e a silhueta de quem tá olhando
+      const wx = x + w * 0.28, wy = y - h + 16 * scale, ww = 18 * scale, wh = 22 * scale;
+      ctx.fillStyle = "#fff3b0";
+      ctx.fillRect(wx, wy, ww, wh);
+      ctx.fillStyle = "#26324e";
+      ctx.beginPath(); ctx.arc(wx + ww / 2, wy + wh * 0.45, 4.5 * scale, 0, Math.PI * 2); ctx.fill();
+      ctx.fillRect(wx + ww / 2 - 6 * scale, wy + wh * 0.62, 12 * scale, wh * 0.38);
+      ctx.strokeStyle = "#26324e"; ctx.lineWidth = 2 * scale;
+      ctx.strokeRect(wx, wy, ww, wh);
+    }
     if (isTarget) {
       // estrela na porta: a casa-alvo se reconhece de longe
       ctx.fillStyle = "#ffe95e";
@@ -119,7 +131,7 @@ export function createRenderer(canvas) {
         if (x < -110 || x > W + 110) continue;
         const colors = ["#5b7fa6", "#a65b5b", "#5ba672"];
         // a fileira tem casa nas 3 faixas; a da faixa do jogador-alvo é a alvo
-        house(x, LANE_Y[lane] + 58, LANE_SCALE[lane], colors[lane], r.targetLane === lane);
+        house(x, LANE_Y[lane] + 58, LANE_SCALE[lane], colors[lane], r.targetLane === lane, r.windowLane === lane);
       }
     }
 
@@ -135,7 +147,10 @@ export function createRenderer(canvas) {
       ctx.fillRect(PLAYER_X - 9, py - 2, 18, 4);
     }
 
-    reindeer(PLAYER_X, playerY(g), now / 1000);
+    // sacudida da batida
+    let jx = 0, jy = 0;
+    if (now < shakeUntil) { jx = (Math.random() * 2 - 1) * 7; jy = (Math.random() * 2 - 1) * 5; }
+    reindeer(PLAYER_X + jx, playerY(g) + jy, now / 1000);
 
     // neve caindo
     ctx.fillStyle = "rgba(255,255,255,.9)";
@@ -163,5 +178,6 @@ export function createRenderer(canvas) {
   return {
     draw,
     setFlash: (text, color, ms = 1100) => { flash = { text, color, until: performance.now() + ms }; },
+    setShake: (ms = 450) => { shakeUntil = performance.now() + ms; },
   };
 }

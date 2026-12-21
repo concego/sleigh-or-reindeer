@@ -15,6 +15,7 @@ const els = {
   title: $("title"), subtitle: $("subtitle"), tagline: $("tagline"),
   start: $("start-btn"), howTitle: $("how-title"), howBody: $("how-body"),
   score: $("hud-score"), sack: $("hud-sack"), lost: $("hud-lost"), alt: $("hud-alt"),
+  crash: $("hud-crash"), seen: $("hud-seen"),
   announcer: $("announcer"), canvas: $("canvas"),
   finalText: $("final-text"), finalScore: $("final-score"),
   again: $("again-btn"), back: $("back-btn"),
@@ -54,6 +55,8 @@ function updateHud() {
   els.sack.textContent = `${t("sack")}: ${game.sack}`;
   els.lost.textContent = `${t("lost")}: ${game.lostStrikes}/3`;
   els.alt.textContent = `${t("altitude")}: ${Math.round(game.altitude * 100)}%`;
+  els.crash.textContent = `${t("crashes")}: ${game.crashStrikes}/3`;
+  els.seen.textContent = `${t("seenLabel")}: ${game.seenStrikes}/3`;
 }
 
 const LANE_ANNOUNCE = ["houseLeft", "houseCenter", "houseRight"];
@@ -80,6 +83,20 @@ function handleEvents() {
       case "altStart": audio.play(ev.dir > 0 ? "climb" : "descend", { gain: 0.9 }); break;
       case "altTick": audio.play(ev.dir > 0 ? "climb" : "descend", { gain: 0.5 }); break;
       case "altLimit": audio.play("limit", { gain: 0.85 }); break;
+      case "window": audio.play("window", { gain: 0.8, pan: (ev.lane - 1) * 0.65 }); break;
+      case "roofWarn": audio.play("roofwarn", { gain: 0.45 + ev.stage * 0.14 }); break;
+      case "crash":
+        audio.play("crash", { gain: 1 });
+        renderer.setShake();
+        renderer.setFlash("✕", "#ff7d7d");
+        announce(t("crashMsg", { n: ev.strikes }));
+        updateHud();
+        break;
+      case "seen":
+        audio.play("seen", { gain: 0.95 });
+        announce(t("seenMsg", { n: ev.strikes }));
+        updateHud();
+        break;
       case "drop": audio.play("drop", { gain: 0.8 }); break;
       case "outcome": {
         audio.play(OUTCOME_SOUND[ev.outcome], { gain: 0.95 });
@@ -99,7 +116,8 @@ function handleEvents() {
 function showResult(ev) {
   audio.stopAllLoops();
   audio.play(ev.ending === "high" ? "endHigh" : ev.ending === "mid" ? "endMid" : "endLow");
-  announce((ev.reason === "lost" ? t("nightOverLost") : t("nightOverSack")) + " " + t("finalScore", { n: ev.score }));
+  const reasonKey = { sack: "nightOverSack", lost: "nightOverLost", crashes: "nightOverCrashes", seen: "nightOverSeen" }[ev.reason] || "nightOverSack";
+  announce(t(reasonKey) + " " + t("finalScore", { n: ev.score }));
   els.finalScore.textContent = t("finalScore", { n: ev.score });
   els.finalText.textContent = t(ev.ending === "high" ? "endingHigh" : ev.ending === "mid" ? "endingMid" : "endingLow");
   els.game.hidden = true;
