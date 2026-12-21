@@ -166,8 +166,6 @@ function loop(ts) {
   if (game.phase !== "running") return;
   const dt = Math.min(0.05, (ts - lastTs) / 1000 || 0);
   lastTs = ts;
-  const kbDir = input ? input.altitudeDir() : 0;
-  game.setAltitudeDir(kbDir !== 0 ? kbDir : (tilt ? tilt.altitudeDir() : 0));
   game.update(dt);
   handleEvents();
   game.events.length = 0;
@@ -193,11 +191,13 @@ async function startGame() {
   input = createKeyboardInput({
     onLane: (d) => game.moveLane(d),
     onDrop: () => game.drop(),
+    onAltitude: (d) => game.stepAltitude(d),
   });
   if (tilt) tilt.dispose();
   tilt = createTiltInput({
     onLane: (d) => game.moveLane(d),
     onDrop: () => game.drop(),
+    onAltitude: (d) => game.stepAltitude(d),
     surface: els.canvas,
   });
   tilt.calibrate(); // a posição atual do celular vira o neutro

@@ -1,32 +1,23 @@
-// input.js — entrada do PC (Fatia 1): setas + Espaço.
-// A entrada do celular (inclinação + toque) entra na Fatia 2 como outro
-// módulo com a mesma interface: { altitudeDir(), onLane, onDrop, dispose }.
-export function createKeyboardInput({ onLane, onDrop }) {
-  const held = { up: false, down: false };
+// input.js — entrada do PC: setas + Espaço.
+// Grade 3x3 (21/12/2026): esquerda/direita = um passo de faixa;
+// cima/baixo = um passo de altura (baixo, meio, alto). Um toque, um passo.
+export function createKeyboardInput({ onLane, onDrop, onAltitude }) {
   const GAME_KEYS = ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", " "];
 
   function down(e) {
     if (!GAME_KEYS.includes(e.key)) return;
     e.preventDefault();
+    if (e.repeat) return;
     switch (e.key) {
-      case "ArrowUp": held.up = true; break;
-      case "ArrowDown": held.down = true; break;
-      case "ArrowLeft": if (!e.repeat) onLane(-1); break;
-      case "ArrowRight": if (!e.repeat) onLane(1); break;
-      case " ": if (!e.repeat) onDrop(); break;
+      case "ArrowUp": onAltitude(1); break;
+      case "ArrowDown": onAltitude(-1); break;
+      case "ArrowLeft": onLane(-1); break;
+      case "ArrowRight": onLane(1); break;
+      case " ": onDrop(); break;
     }
   }
-  function up(e) {
-    if (e.key === "ArrowUp") held.up = false;
-    if (e.key === "ArrowDown") held.down = false;
-  }
   window.addEventListener("keydown", down);
-  window.addEventListener("keyup", up);
   return {
-    altitudeDir: () => (held.up ? 1 : 0) + (held.down ? -1 : 0),
-    dispose: () => {
-      window.removeEventListener("keydown", down);
-      window.removeEventListener("keyup", up);
-    },
+    dispose: () => window.removeEventListener("keydown", down),
   };
 }

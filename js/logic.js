@@ -40,7 +40,11 @@ export const CONFIG = {
   fallBase: 0.35,       // queda mínima (s), no nível do telhado
   fallPerAltitude: 0.95, // queda extra na altitude máxima
   dispersionPerAltitude: 60, // dispersão longitudinal máx. (unidades)
-  altitudeRate: 0.9,    // altitude/s segurando a seta
+  altitudeRate: 0.9,    // altitude/s viajando entre degraus
+  // Grade 3x3 (decisão de Anderson, 21/12/2026): 3 faixas horizontais x
+  // 3 alturas fixas, no PC e no celular. Baixo bate na chaminé e é visto;
+  // meio é visto mas não bate e pega a neve; alto é seguro e pega a estrela.
+  altBands: [0.12, 0.40, 0.85],
 };
 
 export function endingFor(score) {
@@ -99,7 +103,8 @@ export function createGame(rng = Math.random) {
     g.phase = "running";
     g.score = 0; g.sack = CONFIG.sackSize; g.lostStrikes = 0;
     g.crashStrikes = 0; g.seenStrikes = 0;
-    g.lane = 1; g.altitude = 0.45; g.speed = CONFIG.startSpeed;
+    g.lane = 1; g.altBand = 1; g.altitude = CONFIG.altBands[1]; g._altTarget = CONFIG.altBands[1];
+    g.speed = CONFIG.startSpeed;
     g.rowsPassed = 0; g.spawnIn = CONFIG.firstRowDistance;
     g.rows = []; g.present = null; g.endReason = null;
     g.heli = null; g.pickup = null; g.camoLeft = 0;
@@ -108,8 +113,17 @@ export function createGame(rng = Math.random) {
     spawnRow();
   };
 
-  g.setAltitudeDir = (dir) => { g._altDir = dir; }; // -1 desce, 0 para, 1 sobe
-  g._altDir = 0;
+  // Um passo por comando: sobe/desce um degrau e para nele. No degrau
+  // extremo, o comando vira o baque de limite (feedback de "não vai mais").
+  g.stepAltitude = (delta) => {
+    if (g.phase !== "running" || delta === 0) return;
+    const nb = Math.min(CONFIG.altBands.length - 1, Math.max(0, g.altBand + delta));
+    if (nb === g.altBand) { emit("altLimit", { dir: delta }); return; }
+    g.altBand = nb;
+    g._altTarget = CONFIG.altBands[nb];
+  };
+  g.altBand = 1;
+  g._altTarget = CONFIG.altBands[1];
 
   g.moveLane = (delta) => {
     if (g.phase !== "running") return;
@@ -184,12 +198,14 @@ export function createGame(rng = Math.random) {
   // o loop principal ler. Quem lê é quem limpa (main.js, após tratar).
   g.update = (dt) => {
     if (g.phase !== "running") return;
-    // Altitude: som de início ao começar a subir/descer, repetição
-    // enquanto continua, e som de limite ao bater no teto ou no chão.
-    const dir = g._altDir || 0;
+    // Altitude: viaja até o degrau-alvo e para. Som de início ao começar
+    // a subir/descer e repetição baixinho enquanto viaja.
+    const diff = g._altTarget - g.altitude;
+    const dir = Math.abs(diff) < 0.001 ? 0 : Math.sign(diff);
     if (dir !== 0) {
       const before = g.altitude;
-      g.altitude = Math.min(1, Math.max(0, g.altitude + dir * CONFIG.altitudeRate * dt));
+      const stepAlt = dir * CONFIG.altitudeRate * dt;
+      g.altitude = Math.abs(diff) <= Math.abs(stepAlt) ? g._altTarget : g.altitude + stepAlt;
       const moved = g.altitude !== before;
       if (dir !== g._prevAltDir) {
         emit(moved ? "altStart" : "altLimit", { dir });
