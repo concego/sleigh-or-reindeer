@@ -24,6 +24,7 @@ const els = {
   again: $("again-btn"), back: $("back-btn"),
   optionsBtn: $("options-btn"), options: $("options"),
   volMaster: $("vol-master"), volMusic: $("vol-music"), volSfx: $("vol-sfx"),
+  ttsRate: $("tts-rate"), ttsSample: $("tts-sample"),
   prerace: $("prerace"), preraceTitle: $("prerace-title"), preraceBody: $("prerace-body"),
   ready: $("ready-btn"),
 };
@@ -32,21 +33,22 @@ const audio = createAudio();
 const game = createGame();
 const renderer = createRenderer(els.canvas);
 const settings = loadSettings();
-const tts = createTts(() => lang);
+const tts = createTts(() => lang, () => settings.ttsRate);
 let input = null;
 let swipe = null;
 let raf = null;
 let lastTs = 0;
 
-// Detecção de leitor de tela (heurística honesta): ativação de botão que
-// chega SEM evento de toque/mouse antes é o toque duplo do leitor de tela.
-// Semeia o padrão; as Opções mandam por cima dela.
-let sawRawDown = false;
+// Detecção de leitor de tela (heurística honesta): toque de verdade deixa
+// touchstart na página; com TalkBack/VoiceOver ligado, o dedo explora e o
+// toque duplo vira clique SEM touchstart nenhum. Se até o Começar nenhum
+// touchstart apareceu num aparelho de toque, é leitor de tela.
+// (A 1ª versão olhava pointerdown no botão — no aparelho do Anderson o
+// TalkBack dispara pointer junto, e a detecção falhou no teste real.)
+let sawTouch = false;
 let srLikely = false;
 let preraceDone = false;
-for (const btn of [els.start, els.again]) {
-  btn.addEventListener("pointerdown", () => { sawRawDown = true; });
-}
+document.addEventListener("touchstart", () => { sawTouch = true; }, { capture: true, passive: true });
 const isTouchDevice = () =>
   (window.matchMedia && window.matchMedia("(pointer: coarse)").matches) || "ontouchstart" in window;
 const effAnnounce = () => settings.announce || (srLikely ? "tts" : "sr");
@@ -84,6 +86,8 @@ function applyLang() {
   $("announce-label").textContent = t("announceOpt");
   $("announce-tts-label").textContent = t("announceTts");
   $("announce-sr-label").textContent = t("announceSr");
+  $("tts-rate-label").textContent = t("ttsRate");
+  els.ttsSample.textContent = t("ttsSampleBtn");
   $("options-back").textContent = t("optionsBack");
   els.preraceTitle.textContent = t("preraceTitle");
   els.preraceBody.textContent = t("preraceBody");
@@ -216,11 +220,12 @@ function loop(ts) {
 }
 
 async function startGame() {
-  // Detecção: esta ativação chegou sem toque/mouse antes? É o leitor.
-  if (!sawRawDown) srLikely = true;
-  // Painel pré-corrida: celular + controle por deslize + TTS + leitor
-  // detectado = avisar pra desligar o leitor antes de liberar o voo.
-  if (!preraceDone && isTouchDevice() && effAnnounce() === "tts" && srLikely) {
+  // Detecção: num aparelho de toque, zero touchstart até aqui = leitor.
+  if (isTouchDevice() && !sawTouch) srLikely = true;
+  // Painel pré-corrida: celular com anúncios por TTS (detectado ou ligado
+  // à mão nas Opções) = avisar pra desligar o leitor antes do voo, senão
+  // os gestos ficam com o TalkBack e o jogo não responde.
+  if (!preraceDone && isTouchDevice() && effAnnounce() === "tts") {
     els.menu.hidden = true;
     els.result.hidden = true;
     els.prerace.hidden = false;
@@ -268,6 +273,7 @@ function syncOptionsUi() {
   els.volMaster.value = Math.round(settings.volMaster * 100);
   els.volMusic.value = Math.round(settings.volMusic * 100);
   els.volSfx.value = Math.round(settings.volSfx * 100);
+  els.ttsRate.value = Math.round(settings.ttsRate * 100);
   const a = document.querySelector(`input[name="announce"][value="${effAnnounce()}"]`);
   if (a) a.checked = true;
 }
@@ -294,6 +300,11 @@ for (const [el, key] of [[els.volMaster, "volMaster"], [els.volMusic, "volMusic"
 }
 document.querySelectorAll('input[name="announce"]').forEach((r) =>
   r.addEventListener("change", () => { settings.announce = r.value; saveSettings(settings); }));
+els.ttsRate.addEventListener("input", () => {
+  settings.ttsRate = Number(els.ttsRate.value) / 100;
+  saveSettings(settings);
+});
+els.ttsSample.addEventListener("click", () => tts.speak(t("ttsSample")));
 els.back.addEventListener("click", () => {
   els.result.hidden = true;
   els.menu.hidden = false;

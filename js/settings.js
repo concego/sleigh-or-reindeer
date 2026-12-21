@@ -5,7 +5,7 @@
 const KEY = "sor-settings";
 
 export function loadSettings() {
-  const defaults = { volMaster: 1, volMusic: 0.9, volSfx: 1, announce: null };
+  const defaults = { volMaster: 1, volMusic: 0.9, volSfx: 1, announce: null, ttsRate: 1.15 };
   try {
     return { ...defaults, ...(JSON.parse(localStorage.getItem(KEY)) || {}) };
   } catch { return defaults; }
