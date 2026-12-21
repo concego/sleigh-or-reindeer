@@ -24,14 +24,24 @@ export function createTts(getLang, getRate = () => 1.15) {
 
   function say(text) {
     speaking = true;
+    const rate = Math.min(2, Math.max(0.5, getRate() || 1.15));
     const u = new SpeechSynthesisUtterance(text);
     u.lang = getLang() === "pt" ? "pt-BR" : "en-US";
     if (voice) u.voice = voice;
-    u.rate = Math.min(2, Math.max(0.5, getRate() || 1.15));
-    const done = () => {
+    u.rate = rate;
+    let finished = false;
+    // Cão de guarda: o Chrome no Android às vezes ENGOL uma fala (clássico
+    // depois de um cancel()) e o onend nunca dispara — a fila travava e o
+    // TTS ficava mudo pra sempre (aconteceu no teste do Anderson). Se o
+    // fim não chegar no tempo estimado da frase, destrava na marra.
+    const watchdog = setTimeout(() => done(), Math.min(12000, Math.max(1500, 1200 + (text.length * 110) / rate)));
+    function done() {
+      if (finished) return;
+      finished = true;
+      clearTimeout(watchdog);
       speaking = false;
       if (pending) { const p = pending; pending = null; say(p); }
-    };
+    }
     u.onend = done;
     u.onerror = done;
     window.speechSynthesis.speak(u);

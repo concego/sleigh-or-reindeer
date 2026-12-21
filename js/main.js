@@ -1,13 +1,13 @@
 // main.js — liga menu, jogo, som, entrada e tela. Só orquestra;
 // regra é do logic.js, texto é do i18n.js.
-import { createGame, endingFor } from "./logic.js";
-import { detectLang, saveLang, makeT } from "./i18n.js";
-import { createAudio } from "./audio.js";
-import { createKeyboardInput } from "./input.js";
-import { createSwipeInput } from "./input-swipe.js";
-import { loadSettings, saveSettings } from "./settings.js";
-import { createTts } from "./tts.js";
-import { createRenderer } from "./render.js";
+import { createGame, endingFor } from "./logic.js?v=16";
+import { detectLang, saveLang, makeT } from "./i18n.js?v=16";
+import { createAudio } from "./audio.js?v=16";
+import { createKeyboardInput } from "./input.js?v=16";
+import { createSwipeInput } from "./input-swipe.js?v=16";
+import { loadSettings, saveSettings } from "./settings.js?v=16";
+import { createTts } from "./tts.js?v=16";
+import { createRenderer } from "./render.js?v=16";
 
 let lang = detectLang();
 let t = makeT(lang);
@@ -74,12 +74,16 @@ function exitWaiting() {
   }
 }
 function enterWaiting() {
-  tts.stop(); // apertou "Estou pronto": cala a explicação na hora
+  // Apertou "Estou pronto": cala a explicação na hora. A mensagem de
+  // espera sai SÓ pelo leitor de tela (aria-live): ele ainda está ligado
+  // neste momento, e falar pelo TTS logo depois de um cancel() faz o
+  // Chrome engolir a fala no Android.
+  tts.stop();
   els.preraceTitle.textContent = t("waitTitle");
   els.preraceBody.textContent = t("waitBody");
   els.ready.hidden = true;
   els.cancel.hidden = false;
-  announceBoth(t("waitBody"));
+  announceLive(t("waitBody"));
   els.cancel.focus();
   waitGo = () => { exitWaiting(); beginRace(); };
   document.addEventListener("touchstart", waitGo, { once: true });
@@ -357,7 +361,11 @@ els.ttsRate.addEventListener("input", () => {
   settings.ttsRate = Number(els.ttsRate.value) / 100;
   saveSettings(settings);
 });
-els.ttsSample.addEventListener("click", () => tts.speak(t("ttsSample")));
+// Amostra pelos dois canais: com o TalkBack ligado, o Chrome cala a voz
+// da página (limitação da plataforma — a amostra "nunca funcionou" nas
+// Opções por isso), então quem fala é o leitor; com o leitor desligado,
+// quem fala é a voz do jogo, na velocidade escolhida.
+els.ttsSample.addEventListener("click", () => announceBoth(t("ttsSample")));
 els.back.addEventListener("click", () => {
   els.result.hidden = true;
   els.menu.hidden = false;
