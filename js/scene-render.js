@@ -126,6 +126,39 @@ export function createSceneRenderer(canvas) {
     ctx.restore();
   }
 
+  function santaMounted(x, y, o = {}) {
+    // Noel MONTADO na rena (decolagem, ponte e pouso): sentado, pernas
+    // penduradas com as botas country, um braço na rédea e o outro pra
+    // cima estilo rodeio — a mesma leitura do Noel da corrida.
+    ctx.save(); ctx.translate(x, y);
+    ctx.strokeStyle = "#a51f26"; ctx.lineWidth = 6;
+    ctx.beginPath(); ctx.moveTo(-5, 8); ctx.lineTo(2, 24); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(-12, 10); ctx.lineTo(-13, 26); ctx.stroke();
+    boot(2, 28, 1); boot(-13, 30, 1);
+    ctx.fillStyle = "#c0272d";
+    ctx.beginPath(); ctx.ellipse(-4, -2, 13, 15, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#4a3220"; ctx.fillRect(-16, 3, 24, 5);
+    ctx.fillStyle = "#ffd76a"; ctx.fillRect(-7, 2, 7, 7);
+    ctx.strokeStyle = "#c0272d"; ctx.lineWidth = 5;
+    ctx.beginPath(); ctx.moveTo(-10, -10); ctx.lineTo(-22, -28); ctx.stroke();
+    ctx.fillStyle = "#f2c9a0";
+    ctx.beginPath(); ctx.arc(-23, -30, 3.5, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(4, -8); ctx.lineTo(22, 2); ctx.stroke();
+    ctx.beginPath(); ctx.arc(23, 3, 3, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = "#4a3220"; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(24, 3); ctx.lineTo(38, -2); ctx.stroke();
+    ctx.fillStyle = "#f2c9a0";
+    ctx.beginPath(); ctx.arc(-2, -22, 9, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#fff";
+    ctx.beginPath(); ctx.ellipse(-2, -14, 8, 5, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#c0272d";
+    ctx.beginPath(); ctx.moveTo(-11, -26); ctx.lineTo(7, -26); ctx.lineTo(-2, -40); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(-2, -40, 4, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#2e7d32";
+    ctx.beginPath(); ctx.ellipse(-22, 0, 11, 13, 0.4, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+  }
+
   function elf(x, gy, o = {}) {
     // Duende: ~60% da altura do Noel, verde, gorro pontudo com sino.
     // o: hop (px), point (0..1), wave (0..1), run (fase das pernas)
@@ -287,11 +320,11 @@ export function createSceneRenderer(canvas) {
       const p = (t - 1.4) / 1.8;
       santa(492 + p * 178, GROUND, { walk: t });
     } else if (t < 3.9) {
-      // montado: Noel some daqui e aparece sobre a rena (posição simples)
-      santa(712, GROUND - 74, {});
+      // montado na rena, pronto pra decolar
+      santaMounted(712, GROUND - 100, {});
     } else {
       const dt = t - 3.9;
-      santa(745 + dt * 260 - 33, GROUND - 74 - dt * dt * 130, {});
+      santaMounted(745 + dt * 260 - 33, GROUND - 100 - dt * dt * 130, {});
     }
   }
 
@@ -324,7 +357,8 @@ export function createSceneRenderer(canvas) {
       const p = Math.min(1, t / 2.3);
       const rx = 1150 - p * 405, fy = (1 - p) * (1 - p) * 300;
       reindeer(rx, GROUND, { headUp: 1, gallop: p < 1 ? t : 0, flyY: fy });
-      santa(rx - 33, GROUND - 74 - fy, { laugh: p >= 1 ? 1 : 0 });
+      if (p < 1) santaMounted(rx - 33, GROUND - 100 - fy, {});
+      else santa(rx - 33, GROUND, { laugh: 1 });
     }
   }
 
@@ -364,7 +398,7 @@ export function createSceneRenderer(canvas) {
     const rx = -140 + e * 330;
     const gy = 252 + e * 48 + Math.sin(t * 6) * 3;
     reindeer(rx, gy, { headUp: 1, gallop: t * 1.6 });
-    santa(rx - 33, gy - 74, {});
+    santaMounted(rx - 33, gy - 100, {});
     ctx.fillStyle = "rgba(255,255,255,.9)";
     for (const f of snow) {
       f.y += f.v * 0.016; f.x -= 0.6;
