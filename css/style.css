@@ -33,6 +33,9 @@ canvas { width: 100%; height: auto; border-radius: 12px; background: #0b1035; to
 #options fieldset label { display: block; margin: 0.4em 0; }
 #options h2, #prerace h2 { text-align: center; color: #ffd76a; }
 #options .big, #prerace .big { display: block; margin: 1em auto; }
+#scene { max-width: 38em; margin: 0 auto; padding: 2em 1em; }
+#scene-speaker { color: #ffd76a; font-weight: 700; font-size: 1.3rem; margin: 0 0 0.4em; }
+#scene-text { font-size: 1.35rem; line-height: 1.45; min-height: 3.6em; }
 .sr-only {
   position: absolute; width: 1px; height: 1px; margin: -1px;
   overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; padding: 0;

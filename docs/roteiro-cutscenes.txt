@@ -1,0 +1,99 @@
+====================================================================
+ROTEIRO COMPLETO - JOGO NATALINO (BILINGUE: PT / EN)
+====================================================================
+Pasta de edicao sugerida: C:\Users\aande\Documents\euconcegojogar\edição
+
+--------------------------------------------------------------------
+1. FALAS RAPIDAS DE GAMEPLAY
+--------------------------------------------------------------------
+
+[CRIANCA NA JANELA] (window.wav / windowEnglish.wav)
+Direcao: Voz surpresa e empolgada, vendo o Papai Noel pela janela.
+PT: "Papai Noel!"
+EN: "It's Santa!"
+
+[PATRULHA DO NATAL - HELICOPTERO] (patrol.wav / patrolNG.wav)
+Direcao: Tom de piloto/radio de operacao, firme e rapido.
+PT: "Ei, Noel!"
+EN: "Hey, Santa!"
+
+
+--------------------------------------------------------------------
+2. CENA DE ABERTURA - O TRENO QUEBROU
+--------------------------------------------------------------------
+
+[1. NOEL - pensativo, falando em voz alta]
+Direcao: Tom mais grave, cansado e preocupado. Leve suspiro antes de falar.
+PT: "Que desastre... O treno quebrou bem na vespera. E agora, como e que eu vou entregar tudo isso?" (~29 silabas | ~6s)
+EN: "What a mess... The sleigh broke right before Christmas. How on earth am I going to deliver all those gifts?" (~27 silabas | ~6s)
+
+[2. DUENDE - animado, interrompendo a preocupacao]
+Direcao: Voz mais aguda e agil (subir 2 a 4 semitons no FFmpeg depois).
+PT: "Ei, Noel! Acho que eu tive uma ideia!" (~12 silabas | ~2,5s)
+EN: "Hey, Santa! I think I just had an idea!" (~11 silabas | ~2,5s)
+
+[3. NOEL - curioso]
+Direcao: Tom interessado, subindo um pouco a entonacao no final.
+PT: "E mesmo? Entao manda, pequeno!" (~9 silabas | ~2s)
+EN: "Oh, really? Let's hear it then!" (~7 silabas | ~2s)
+
+[4. DUENDE - esperto, revelando a logica]
+Direcao: Ritmo dinamico, pausa curtinha antes da pergunta final.
+PT: "Talvez seja hora de descobrir quem faz a magia... O que voa de verdade: o treno, ou as renas?" (~28 silabas | ~6s)
+EN: "Maybe it's time to test where the magic really is... What actually flies: the sleigh, or the reindeer?" (~27 silabas | ~6s)
+
+[5. NOEL - rindo, aliviado e empolgado]
+Direcao: Comeca com uma risada franca ("Ho ho ho!") e entra com energia.
+PT: "Ho ho ho! Ja volto! Voce acabou de salvar o Natal de atrasar!" (~20 silabas | ~4,5s)
+EN: "Ho ho ho! Be right back! You just saved Christmas from running late!" (~17 silabas | ~4,5s)
+
+(Transicao: som de arreio/sino de rena, galope decolando e inicio do jogo.)
+
+
+--------------------------------------------------------------------
+3. CENA FINAL 1 - PONTUACAO BAIXA (De volta a oficina)
+--------------------------------------------------------------------
+
+[NOEL - cansado, ofegante, mas sereno]
+Direcao: Tom mais grave e arrastado, comeca com suspiro longo de cansaco.
+PT: "Ufa... E, acho que nao deu dessa vez. Melhor eu ajudar a consertar o treno... Antes o Natal atrasar do que nao acontecer." (~35 silabas | ~7s)
+EN: "Phew... Yeah, I don't think that worked. I'd better help fix the sleigh... Better for Christmas to be late than not happen at all." (~30 silabas | ~7s)
+
+
+--------------------------------------------------------------------
+4. CENA FINAL 2 - PONTUACAO MEDIA (Dever cumprido)
+--------------------------------------------------------------------
+
+[NOEL - assoviando leve, depois satisfeito]
+Direcao: Assovia 2 a 3 segundos de uma cantiga natalina, suspira aliviado e fala sorrindo.
+PT: (assovia um trecho) "Ah... Dever cumprido! Deu tudo certo, mas vou te contar... e bem mais cansativo sem o treno!" (~28 silabas | ~6,5s + assovio)
+EN: (assovia um trecho) "Ah... Mission accomplished! It all worked out, though I'll tell you... it's a lot more tiring without the sleigh!" (~27 silabas | ~6,5s + assovio)
+
+
+--------------------------------------------------------------------
+5. CENA FINAL 3 - PONTUACAO ALTA (De volta a oficina, no pique)
+--------------------------------------------------------------------
+
+[1. DUENDE - correndo animado]
+Direcao: Bem agil e orgulhoso, voz mais aguda.
+PT: "Noel! Boas noticias! A gente conseguiu consertar o treno!" (~19 silabas | ~3,5s)
+EN: "Santa! Good news! We managed to fix the sleigh!" (~12 silabas | ~3,5s)
+
+[2. NOEL - alegre, bem-humorado e com um toque de ironia]
+Direcao: Tom leve e risonho, pausa curtinha depois do "Mas ja?" / "Already?".
+PT: "Ho ho ho! Mas ja? Poxa, eu estava ate gostando dessa ideia de cauboi de rena..." (~24 silabas | ~5s)
+EN: "Ho ho ho! Already? Aw, I was actually starting to like this reindeer cowboy thing..." (~21 silabas | ~5s)
+
+
+====================================================================
+COMANDOS UTEIS DE FFMPEG (PowerShell / CMD)
+====================================================================
+
+1. Radio de helicoptero (com leve saturacao):
+ffmpeg -i "C:\Users\aande\Documents\euconcegojogar\edição\patrol.wav" -af "highpass=f=300, lowpass=f=3000, acrusher=level_in=1:level_out=1:bits=12:mode=log:aa=1, volume=1.5" "C:\Users\aande\Documents\euconcegojogar\edição\patrol_radio.wav"
+
+2. Radio limpo (sem saturacao):
+ffmpeg -i "C:\Users\aande\Documents\euconcegojogar\edição\patrol.wav" -af "highpass=f=400, lowpass=f=2800, volume=1.5" "C:\Users\aande\Documents\euconcegojogar\edição\patrol_radio.wav"
+
+3. Aumentar volume / ganho do microfone (com limitador):
+ffmpeg -i "C:\Users\aande\Documents\euconcegojogar\edição\entrada.wav" -af "volume=2.5, alimiter=limit=0.95" "C:\Users\aande\Documents\euconcegojogar\edição\saida_alta.wav"

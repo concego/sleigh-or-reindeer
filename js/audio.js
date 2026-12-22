@@ -38,6 +38,18 @@ const FILES = {
   kidsEn: "audio/voices/window-en.b64",
   patrolPt: "audio/voices/patrol-pt.b64",
   patrolEn: "audio/voices/patrol-en.b64",
+  // Cutscenes (roteiro do Anderson): abertura op1..op5 e finais.
+  // Arquivo que ainda não foi gravado simplesmente não carrega — a
+  // cena roda só com o texto, no tempo estimado de leitura.
+  op1Pt: "audio/voices/op1-pt.b64", op1En: "audio/voices/op1-en.b64",
+  op2Pt: "audio/voices/op2-pt.b64", op2En: "audio/voices/op2-en.b64",
+  op3Pt: "audio/voices/op3-pt.b64", op3En: "audio/voices/op3-en.b64",
+  op4Pt: "audio/voices/op4-pt.b64", op4En: "audio/voices/op4-en.b64",
+  op5Pt: "audio/voices/op5-pt.b64", op5En: "audio/voices/op5-en.b64",
+  endLowPt: "audio/voices/end-low-pt.b64", endLowEn: "audio/voices/end-low-en.b64",
+  endMidPt: "audio/voices/end-mid-pt.b64", endMidEn: "audio/voices/end-mid-en.b64",
+  endHigh1Pt: "audio/voices/end-high1-pt.b64", endHigh1En: "audio/voices/end-high1-en.b64",
+  endHigh2Pt: "audio/voices/end-high2-pt.b64", endHigh2En: "audio/voices/end-high2-en.b64",
 };
 
 export function createAudio() {
@@ -65,7 +77,7 @@ export function createAudio() {
     applyVols();
     await Promise.all(Object.entries(FILES).map(async ([name, url]) => {
       try {
-        // Voz (.b64) leva ?x=2: quando a gravação é substituída no mesmo
+        // Voz (.b64) leva ?x=3: quando a gravação é substituída no mesmo
         // endereço, o navegador não pode servir a versão velha do cache.
         const res = await fetch(url.endsWith(".b64") ? url + "?x=3" : url);
         if (!res.ok) return;
@@ -80,6 +92,40 @@ export function createAudio() {
         }
       } catch { /* arquivo ausente não derruba o jogo */ }
     }));
+  }
+
+  // --- Falas de cutscene: tocar e avisar quando acaba ---
+  let lineSrc = null;
+  function hasLine(name) { return !!buffers[name]; }
+  function playLine(name) {
+    // Resolve com a duração quando a fala termina (ou na hora, se não
+    // há arquivo). Rede de segurança: se o onended não vier, o timer
+    // pela duração do buffer resolve do mesmo jeito.
+    return new Promise((resolve) => {
+      const buf = buffers[name];
+      if (!ctx || !buf) { resolve(0); return; }
+      stopLine();
+      const src = ctx.createBufferSource();
+      src.buffer = buf;
+      src.connect(buses.sfx);
+      lineSrc = src;
+      let done = false;
+      const finish = () => {
+        if (done) return;
+        done = true;
+        if (lineSrc === src) lineSrc = null;
+        resolve(buf.duration);
+      };
+      src.onended = finish;
+      src.start();
+      setTimeout(finish, buf.duration * 1000 + 800);
+    });
+  }
+  function stopLine() {
+    if (lineSrc) {
+      try { lineSrc.onended = null; lineSrc.stop(); } catch { /* já parou */ }
+      lineSrc = null;
+    }
   }
 
   function play(name, { pan = 0, gain = 1, rate = 1 } = {}) {
@@ -116,5 +162,5 @@ export function createAudio() {
 
   function stopAllLoops() { Object.keys(loops).forEach(stopLoop); }
 
-  return { init, play, startLoop, stopLoop, stopAllLoops, setVolumes };
+  return { init, play, startLoop, stopLoop, stopAllLoops, setVolumes, hasLine, playLine, stopLine };
 }
