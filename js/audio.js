@@ -30,10 +30,14 @@ const FILES = {
   endHigh: "audio/end-high.wav",
   // Vozes gravadas (21/12/2026): crianças na janela ao ser visto e o
   // grito da Patrulha no helicóptero — PT/EN, o main escolhe pelo idioma.
-  kidsPt: "audio/voices/window-pt.wav",
-  kidsEn: "audio/voices/window-en.wav",
-  patrolPt: "audio/voices/patrol-pt.wav",
-  patrolEn: "audio/voices/patrol-en.wav",
+  // Os arquivos .b64 são MP3 em base64: o envio pro GitHub pelo conector
+  // só aceita texto (o upload de binário pelo navegador dependia de um
+  // cartão que some na tela), então a voz viaja como texto e o loader
+  // decodifica antes de tocar. Os WAVs originais ficam com o Anderson.
+  kidsPt: "audio/voices/window-pt.b64",
+  kidsEn: "audio/voices/window-en.b64",
+  patrolPt: "audio/voices/patrol-pt.b64",
+  patrolEn: "audio/voices/patrol-en.b64",
 };
 
 export function createAudio() {
@@ -63,7 +67,15 @@ export function createAudio() {
       try {
         const res = await fetch(url);
         if (!res.ok) return;
-        buffers[name] = await ctx.decodeAudioData(await res.arrayBuffer());
+        if (url.endsWith(".b64")) {
+          // Voz em base64: decodifica o texto pra bytes e aí pro áudio.
+          const bin = atob((await res.text()).trim());
+          const bytes = new Uint8Array(bin.length);
+          for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+          buffers[name] = await ctx.decodeAudioData(bytes.buffer);
+        } else {
+          buffers[name] = await ctx.decodeAudioData(await res.arrayBuffer());
+        }
       } catch { /* arquivo ausente não derruba o jogo */ }
     }));
   }
