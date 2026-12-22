@@ -67,7 +67,7 @@ export function createAudio() {
       try {
         // Voz (.b64) leva ?x=2: quando a gravação é substituída no mesmo
         // endereço, o navegador não pode servir a versão velha do cache.
-        const res = await fetch(url.endsWith(".b64") ? url + "?x=2" : url);
+        const res = await fetch(url.endsWith(".b64") ? url + "?x=3" : url);
         if (!res.ok) return;
         if (url.endsWith(".b64")) {
           // Voz em base64: decodifica o texto pra bytes e aí pro áudio.

@@ -1,17 +1,17 @@
 // main.js — liga menu, jogo, som, entrada e tela. Só orquestra;
 // regra é do logic.js, texto é do i18n.js.
-import { createGame, endingFor } from "./logic.js?v=26";
-import { detectLang, saveLang, makeT } from "./i18n.js?v=26";
-import { createAudio } from "./audio.js?v=26";
-import { createKeyboardInput } from "./input.js?v=26";
-import { createGamepadInput } from "./input-gamepad.js?v=26";
+import { createGame, endingFor } from "./logic.js?v=27";
+import { detectLang, saveLang, makeT } from "./i18n.js?v=27";
+import { createAudio } from "./audio.js?v=27";
+import { createKeyboardInput } from "./input.js?v=27";
+import { createGamepadInput } from "./input-gamepad.js?v=27";
 // Jogo só de PC (decisão do Anderson, 21/12/2026, fim da tarde):
 // celular foi cortado depois de uma tarde inteira de testes —
 // inclinação, gestos, TTS próprio e botões na tela, um por um, não
 // chegaram num controle bom pra quem joga ouvindo. Anúncios pelo
 // leitor de tela, como em todo jogo acessível.
-import { loadSettings, saveSettings } from "./settings.js?v=26";
-import { createRenderer } from "./render.js?v=26";
+import { loadSettings, saveSettings } from "./settings.js?v=27";
+import { createRenderer } from "./render.js?v=27";
 
 let lang = detectLang();
 let t = makeT(lang);
@@ -115,16 +115,16 @@ function handleEvents() {
         break;
       case "seen":
         // Voz das crianças na janela ("Papai Noel!" / "It's Santa!"),
-        // no idioma do jogo, com pan pra faixa da janela.
+        // no idioma do jogo, com pan pra faixa da janela. Sem anúncio
+        // de texto: a voz carrega o momento (decisão do Anderson).
         audio.play(lang === "pt" ? "kidsPt" : "kidsEn", { gain: 1, pan: (ev.lane - 1) * 0.65 });
-        announce(t("seenMsg", { n: ev.strikes }));
         updateHud();
         break;
       case "heli":
         // O grito da Patrulha com voz de verdade ("Ei, Noel!" /
         // "Hey, Santa!", com efeito de rádio), no idioma do jogo.
+        // Sem anúncio de texto: a voz carrega o momento.
         audio.play(lang === "pt" ? "patrolPt" : "patrolEn", { gain: 1, pan: (ev.lane - 1) * 0.65 });
-        announce(t("heliShout"));
         break;
       case "heliCaught":
         audio.play("catchSnd", { gain: 0.95 });
