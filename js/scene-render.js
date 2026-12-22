@@ -327,5 +327,63 @@ export function createSceneRenderer(canvas) {
     }
   }
 
-  return { setScene, draw };
+  // ---------- transição cena -> corrida ----------
+  // O mundo começa a rolar por baixo (casas passando, acelerando até a
+  // velocidade da corrida) e o Noel entra voando pela esquerda até
+  // estabilizar na posição/altura em que a corrida começa: sem corte.
+  function bridgeHouse(x) {
+    const y = GROUND + 58;
+    ctx.fillStyle = "#5b7fa6";
+    ctx.fillRect(x - 60, y - 74, 120, 74);
+    ctx.fillStyle = "#7a2e22";
+    ctx.beginPath();
+    ctx.moveTo(x - 68, y - 74); ctx.lineTo(x, y - 108); ctx.lineTo(x + 68, y - 74);
+    ctx.closePath(); ctx.fill();
+    ctx.fillStyle = "#8d8d96"; ctx.fillRect(x + 26, y - 114, 14, 26);
+    ctx.fillStyle = "#ffd76a"; ctx.fillRect(x - 38, y - 56, 16, 16);
+    ctx.fillStyle = "#4a3220"; ctx.fillRect(x - 10, y - 30, 20, 30);
+  }
+
+  function drawBridge(p, now, t) {
+    const grad = ctx.createLinearGradient(0, 0, 0, H);
+    grad.addColorStop(0, "#0b1035"); grad.addColorStop(0.75, "#1c2a5e"); grad.addColorStop(1, "#27356b");
+    ctx.fillStyle = grad; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = "#f5f0d8"; ctx.beginPath(); ctx.arc(850, 70, 30, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#0b1035"; ctx.beginPath(); ctx.arc(838, 62, 26, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#dfe9f5"; ctx.fillRect(0, GROUND, W, H - GROUND);
+    ctx.fillStyle = "#b9cbe4"; ctx.fillRect(0, GROUND, W, 5);
+    // casas rolando: 60 -> 232 px/s (a velocidade da corrida no corte)
+    const dist = 60 * t + 39 * t * t;
+    for (let i = 0; i < 6; i++) {
+      const x = 420 + i * 300 - dist;
+      if (x > -110 && x < W + 110) bridgeHouse(x);
+    }
+    // Noel entra pela esquerda e estabiliza (ease-out) na marca da corrida
+    const e = 1 - Math.pow(1 - p, 3);
+    const rx = -140 + e * 330;
+    const gy = 252 + e * 48 + Math.sin(t * 6) * 3;
+    reindeer(rx, gy, { headUp: 1, gallop: t * 1.6 });
+    santa(rx - 33, gy - 74, {});
+    ctx.fillStyle = "rgba(255,255,255,.9)";
+    for (const f of snow) {
+      f.y += f.v * 0.016; f.x -= 0.6;
+      if (f.y > H) { f.y = -4; f.x = Math.random() * W; }
+      ctx.beginPath(); ctx.arc(f.x, f.y, f.s, 0, Math.PI * 2); ctx.fill();
+    }
+  }
+
+  function playBridge(durMs = 2200) {
+    return new Promise((resolve) => {
+      const t0 = performance.now();
+      const step = (now) => {
+        const t = (now - t0) / 1000, T = durMs / 1000;
+        drawBridge(Math.min(1, t / T), now, t);
+        if (t < T) requestAnimationFrame(step);
+        else resolve();
+      };
+      requestAnimationFrame(step);
+    });
+  }
+
+  return { setScene, draw, playBridge };
 }

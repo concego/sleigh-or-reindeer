@@ -1,19 +1,19 @@
 // main.js — liga menu, jogo, som, entrada e tela. Só orquestra;
 // regra é do logic.js, texto é do i18n.js.
-import { createGame, endingFor } from "./logic.js?v=31";
-import { detectLang, saveLang, makeT } from "./i18n.js?v=31";
-import { createAudio } from "./audio.js?v=31";
-import { createKeyboardInput } from "./input.js?v=31";
-import { createGamepadInput } from "./input-gamepad.js?v=31";
+import { createGame, endingFor } from "./logic.js?v=32";
+import { detectLang, saveLang, makeT } from "./i18n.js?v=32";
+import { createAudio } from "./audio.js?v=32";
+import { createKeyboardInput } from "./input.js?v=32";
+import { createGamepadInput } from "./input-gamepad.js?v=32";
 // Jogo só de PC (decisão do Anderson, 21/12/2026, fim da tarde):
 // celular foi cortado depois de uma tarde inteira de testes —
 // inclinação, gestos, TTS próprio e botões na tela, um por um, não
 // chegaram num controle bom pra quem joga ouvindo. Anúncios pelo
 // leitor de tela, como em todo jogo acessível.
-import { loadSettings, saveSettings } from "./settings.js?v=31";
-import { createRenderer } from "./render.js?v=31";
-import { createScenePlayer } from "./scenes.js?v=31";
-import { createSceneRenderer } from "./scene-render.js?v=31";
+import { loadSettings, saveSettings } from "./settings.js?v=32";
+import { createRenderer } from "./render.js?v=32";
+import { createScenePlayer } from "./scenes.js?v=32";
+import { createSceneRenderer } from "./scene-render.js?v=32";
 
 let lang = detectLang();
 let t = makeT(lang);
@@ -243,8 +243,13 @@ async function beginRace() {
   els.result.hidden = true;
   // Cena de abertura (o trenó quebrou) antes de decolar.
   await playScene("opening");
+  // Transição sem corte: o mundo rola, o Noel entra voando e estabiliza
+  // na posição da corrida, com o galope por baixo.
   els.game.hidden = false;
-  audio.play("gallop", { gain: 0.9 }); // galope da decolagem virando voo
+  $("hud").style.visibility = "hidden";
+  audio.play("gallop", { gain: 0.9 });
+  await stage.playBridge();
+  $("hud").style.visibility = "";
   game.start();
   updateHud();
   audio.startLoop("theme", 0.5);
