@@ -5,23 +5,23 @@
 // clique avança a fala; o botão Pular (ou Esc) pula a cena inteira.
 export const SCENES = {
   opening: [
-    { speaker: "santa", text: "sceneOp1", voice: "op1" },
-    { speaker: "elf", text: "sceneOp2", voice: "op2" },
+    { speaker: "santa", text: "sceneOp1", voice: "op1", fx: "crack" },
+    { speaker: "elf", text: "sceneOp2", voice: "op2", fx: "idea" },
     { speaker: "santa", text: "sceneOp3", voice: "op3" },
-    { speaker: "elf", text: "sceneOp4", voice: "op4" },
+    { speaker: "elf", text: "sceneOp4", voice: "op4", fx: "lane" },
     { speaker: "santa", text: "sceneOp5", voice: "op5" },
   ],
-  low: [{ speaker: "santa", text: "sceneEndLow", voice: "endLow" }],
+  low: [{ speaker: "santa", text: "sceneEndLow", voice: "endLow", fx: "trudge" }],
   mid: [{ speaker: "santa", text: "sceneEndMid", voice: "endMid" }],
   high: [
-    { speaker: "elf", text: "sceneEndHigh1", voice: "endHigh1" },
+    { speaker: "elf", text: "sceneEndHigh1", voice: "endHigh1", fx: "elfrun" },
     { speaker: "santa", text: "sceneEndHigh2", voice: "endHigh2" },
   ],
 };
 
 const PAUSE_BETWEEN = 650; // respiro entre uma fala e outra (ms)
 
-export function createScenePlayer({ section, speakerEl, textEl, skipBtn, audio, announce, getT, getLang }) {
+export function createScenePlayer({ section, speakerEl, textEl, skipBtn, audio, announce, getT, getLang, onLine }) {
   let generation = 0;   // token: pular/iniciar outra cena invalida a atual
   let advanceNow = null; // resolve a espera da fala atual na hora
 
@@ -59,12 +59,15 @@ export function createScenePlayer({ section, speakerEl, textEl, skipBtn, audio, 
     // Foco na SEÇÃO, não no botão Pular: com o botão focado, o Enter
     // do jogador virava clique nele e pulava a cena inteira.
     section.focus();
-    for (const line of lines) {
+    for (let i = 0; i < lines.length; i++) {
+      const line = lines[i];
       if (gen !== generation) break;
       const text = t(line.text);
       speakerEl.textContent = t(line.speaker === "elf" ? "speakerElf" : "speakerSanta");
       textEl.textContent = text;
       announce(text);
+      if (onLine) onLine(sceneName, i);
+      if (line.fx) audio.play(line.fx, { gain: 0.9 });
       const voiceName = line.voice + (getLang() === "pt" ? "Pt" : "En");
       await waitLine(voiceName, text);
       if (gen !== generation) break;

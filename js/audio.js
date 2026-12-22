@@ -50,6 +50,12 @@ const FILES = {
   endMidPt: "audio/voices/end-mid-pt.b64", endMidEn: "audio/voices/end-mid-en.b64",
   endHigh1Pt: "audio/voices/end-high1-pt.b64", endHigh1En: "audio/voices/end-high1-en.b64",
   endHigh2Pt: "audio/voices/end-high2-pt.b64", endHigh2En: "audio/voices/end-high2-en.b64",
+  // Efeitos das cutscenes (Genny set-05; .b64 pelo mesmo caminho das vozes)
+  crack: "audio/crack.b64",
+  idea: "audio/idea.b64",
+  gallop: "audio/gallop.b64",
+  trudge: "audio/trudge.b64",
+  elfrun: "audio/elfrun.b64",
 };
 
 export function createAudio() {

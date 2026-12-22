@@ -1,0 +1,173 @@
+{
+ "normalize": -2.0,
+ "out_dir": "audio",
+ "sounds": [
+  {
+   "duration": 1.6,
+   "layers": [
+    {
+     "at": 0,
+     "gain": 0.55,
+     "kind": "creak",
+     "params": {
+      "pitch": 0.7
+     },
+     "type": "sfx"
+    },
+    {
+     "at": 0.28,
+     "gain": 1.0,
+     "kind": "wood_crack",
+     "params": {
+      "seed": 4,
+      "size": 0.75
+     },
+     "type": "sfx"
+    },
+    {
+     "at": 0.95,
+     "gain": 0.5,
+     "kind": "knock",
+     "params": {
+      "count": 1,
+      "surface": "wood"
+     },
+     "type": "sfx"
+    }
+   ],
+   "out": "crack.wav"
+  },
+  {
+   "duration": 1.1,
+   "fx": [
+    {
+     "mix": 0.18,
+     "size": 0.4,
+     "type": "reverb"
+    }
+   ],
+   "layers": [
+    {
+     "gain": 0.9,
+     "inst": "music_box",
+     "steps": "E6:0.09 G6:0.09 C7:0.4",
+     "type": "seq",
+     "vel": 0.75
+    },
+    {
+     "at": 0.02,
+     "gain": 0.32,
+     "kind": "magic",
+     "params": {
+      "density": 10,
+      "dur": 0.75,
+      "freq": "C6"
+     },
+     "type": "sfx"
+    }
+   ],
+   "out": "idea.wav"
+  },
+  {
+   "duration": 3.1,
+   "layers": [
+    {
+     "at": 0,
+     "gain": 0.85,
+     "kind": "footfall",
+     "params": {
+      "pace": 0.34,
+      "seed": 11,
+      "steps": 6,
+      "surface": "snow",
+      "weight": 0.8
+     },
+     "type": "sfx"
+    },
+    {
+     "at": 1.15,
+     "gain": 0.9,
+     "kind": "footfall",
+     "params": {
+      "pace": 0.26,
+      "seed": 23,
+      "steps": 6,
+      "surface": "snow",
+      "weight": 0.8
+     },
+     "type": "sfx"
+    },
+    {
+     "gain": 0.3,
+     "kind": "sleigh",
+     "step": 0.19,
+     "steps": "x-x-x-x-x-x-x-x-",
+     "type": "pattern"
+    },
+    {
+     "at": 2.25,
+     "gain": 0.65,
+     "kind": "whoosh",
+     "params": {
+      "direction": "up",
+      "dur": 0.85
+     },
+     "type": "sfx"
+    }
+   ],
+   "out": "gallop.wav"
+  },
+  {
+   "duration": 2.7,
+   "fx": [
+    {
+     "type": "lowpass",
+     "cutoff": 3200
+    }
+   ],
+   "layers": [
+    {
+     "at": 0.1,
+     "gain": 0.95,
+     "kind": "footfall",
+     "params": {
+      "pace": 0.62,
+      "seed": 7,
+      "steps": 4,
+      "surface": "snow",
+      "weight": 0.85
+     },
+     "type": "sfx"
+    }
+   ],
+   "out": "trudge.wav"
+  },
+  {
+   "duration": 1.8,
+   "layers": [
+    {
+     "at": 0,
+     "gain": 0.7,
+     "kind": "footfall",
+     "params": {
+      "pace": 0.27,
+      "seed": 31,
+      "steps": 6,
+      "surface": "snow",
+      "weight": 0.3
+     },
+     "type": "sfx"
+    },
+    {
+     "at": 0.95,
+     "gain": 0.45,
+     "inst": "glockenspiel",
+     "steps": "C6:0.1 E6:0.1 G6:0.32",
+     "type": "seq",
+     "vel": 0.6
+    }
+   ],
+   "out": "elfrun.wav"
+  }
+ ]
+}

@@ -1,18 +1,19 @@
 // main.js — liga menu, jogo, som, entrada e tela. Só orquestra;
 // regra é do logic.js, texto é do i18n.js.
-import { createGame, endingFor } from "./logic.js?v=30";
-import { detectLang, saveLang, makeT } from "./i18n.js?v=30";
-import { createAudio } from "./audio.js?v=30";
-import { createKeyboardInput } from "./input.js?v=30";
-import { createGamepadInput } from "./input-gamepad.js?v=30";
+import { createGame, endingFor } from "./logic.js?v=31";
+import { detectLang, saveLang, makeT } from "./i18n.js?v=31";
+import { createAudio } from "./audio.js?v=31";
+import { createKeyboardInput } from "./input.js?v=31";
+import { createGamepadInput } from "./input-gamepad.js?v=31";
 // Jogo só de PC (decisão do Anderson, 21/12/2026, fim da tarde):
 // celular foi cortado depois de uma tarde inteira de testes —
 // inclinação, gestos, TTS próprio e botões na tela, um por um, não
 // chegaram num controle bom pra quem joga ouvindo. Anúncios pelo
 // leitor de tela, como em todo jogo acessível.
-import { loadSettings, saveSettings } from "./settings.js?v=30";
-import { createRenderer } from "./render.js?v=30";
-import { createScenePlayer } from "./scenes.js?v=30";
+import { loadSettings, saveSettings } from "./settings.js?v=31";
+import { createRenderer } from "./render.js?v=31";
+import { createScenePlayer } from "./scenes.js?v=31";
+import { createSceneRenderer } from "./scene-render.js?v=31";
 
 let lang = detectLang();
 let t = makeT(lang);
@@ -34,12 +35,35 @@ const els = {
 };
 
 const audio = createAudio();
+const stage = createSceneRenderer(els.canvas);
 const scenePlayer = createScenePlayer({
   section: els.scene, speakerEl: els.sceneSpeaker, textEl: els.sceneText,
   skipBtn: els.sceneSkip, audio,
   announce: (text) => announce(text),
   getT: () => t, getLang: () => lang,
+  onLine: (scene, i) => stage.setScene(scene, i),
 });
+
+// Palco da cutscene: mostra o canvas (sem o HUD da corrida), a caixa de
+// diálogo embaixo, o tema baixinho por baixo e o palco animando.
+let sceneRaf = null;
+async function playScene(name) {
+  els.menu.hidden = true;
+  els.result.hidden = true;
+  els.game.hidden = false;
+  $("hud").style.visibility = "hidden";
+  audio.startLoop("theme", 0.16);
+  const tick = (ts) => {
+    stage.draw(ts);
+    if (!els.scene.hidden || !els.game.hidden) sceneRaf = requestAnimationFrame(tick);
+  };
+  sceneRaf = requestAnimationFrame(tick);
+  await scenePlayer.play(name);
+  cancelAnimationFrame(sceneRaf);
+  audio.stopLoop("theme");
+  els.game.hidden = true;
+  $("hud").style.visibility = "";
+}
 const game = createGame();
 const gamepad = createGamepadInput({
   onLane: (d) => game.moveLane(d),
@@ -183,9 +207,8 @@ function handleEvents() {
 async function showResult(ev) {
   audio.stopAllLoops();
   audio.play(ev.ending === "high" ? "endHigh" : ev.ending === "mid" ? "endMid" : "endLow");
-  els.game.hidden = true;
   // Cena do final (roteiro do Anderson) antes da tela de resultados.
-  await scenePlayer.play(ev.ending);
+  await playScene(ev.ending);
   raceStarting = false;
   const reasonKey = { sack: "nightOverSack", lost: "nightOverLost", crashes: "nightOverCrashes", seen: "nightOverSeen" }[ev.reason] || "nightOverSack";
   announce(t(reasonKey) + " " + t("finalScore", { n: ev.score }));
@@ -219,9 +242,9 @@ async function beginRace() {
   els.menu.hidden = true;
   els.result.hidden = true;
   // Cena de abertura (o trenó quebrou) antes de decolar.
-  await scenePlayer.play("opening");
+  await playScene("opening");
   els.game.hidden = false;
-  audio.play("lane", { gain: 0.9 }); // arreio e sino: a decolagem
+  audio.play("gallop", { gain: 0.9 }); // galope da decolagem virando voo
   game.start();
   updateHud();
   audio.startLoop("theme", 0.5);
