@@ -263,13 +263,14 @@ export function createSceneRenderer(canvas) {
       ctx.fillStyle = "#8d8d96";
       ctx.fillRect(648, GROUND - 40 + p * p * 38, 9, 6);
     }
-    // rena esperando, cabeça baixa até a fala 4
+    // rena esperando, cabeça baixa até a fala 4; na fala 5 decola junto
     const headUp = beat < 3 ? 0.15 : beat === 3 ? Math.min(1, 0.15 + t * 0.9) : 1;
-    if (beat < 4 || t < 3.9) {
-      const fly = beat === 4 && t >= 3.9 ? (t - 3.9) * (t - 3.9) * 130 : 0;
-      const rx = 745 + (beat === 4 && t >= 3.9 ? (t - 3.9) * 260 : 0);
-      reindeer(rx, GROUND, { headUp, gallop: beat === 4 && t >= 3.9 ? t : 0, flyY: fly, bellShake: beat === 3 && headUp < 1 });
-    }
+    const takingOff = beat === 4 && t >= 3.9;
+    const dt = takingOff ? t - 3.9 : 0;
+    reindeer(745 + dt * 260, GROUND, {
+      headUp, gallop: takingOff ? t : 0, flyY: dt * dt * 130,
+      bellShake: beat === 3 && headUp < 1,
+    });
     // Duende
     const hop = beat === 1 ? Math.abs(Math.sin(t * 7)) * 11 * Math.max(0, 1 - t / 2.2) : 0;
     elf(408, GROUND, { hop, point: beat === 3 ? 1 : 0, sparkle: beat === 1 });
