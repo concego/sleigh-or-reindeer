@@ -31,7 +31,11 @@ export function createScenePlayer({ section, speakerEl, textEl, skipBtn, audio, 
       const finish = () => { if (!settled) { settled = true; advanceNow = null; resolve(); } };
       advanceNow = finish;
       if (audio.hasLine(name)) {
-        audio.playLine(name).then(() => setTimeout(finish, PAUSE_BETWEEN));
+        // Se a fala falhar por qualquer motivo, a cena anda do mesmo
+        // jeito — nunca trava numa fala só.
+        audio.playLine(name)
+          .then(() => setTimeout(finish, PAUSE_BETWEEN))
+          .catch(() => finish());
       } else {
         // Sem gravação: tempo de leitura estimado pelo tamanho do texto.
         const ms = Math.min(9000, Math.max(2200, text.length * 50));
@@ -52,7 +56,9 @@ export function createScenePlayer({ section, speakerEl, textEl, skipBtn, audio, 
     const t = getT();
     section.hidden = false;
     skipBtn.textContent = t("skipScene");
-    skipBtn.focus();
+    // Foco na SEÇÃO, não no botão Pular: com o botão focado, o Enter
+    // do jogador virava clique nele e pulava a cena inteira.
+    section.focus();
     for (const line of lines) {
       if (gen !== generation) break;
       const text = t(line.text);

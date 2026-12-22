@@ -107,7 +107,7 @@ export function createAudio() {
       stopLine();
       const src = ctx.createBufferSource();
       src.buffer = buf;
-      src.connect(buses.sfx);
+      src.connect(sfxBus || ctx.destination);
       lineSrc = src;
       let done = false;
       const finish = () => {
