@@ -21,6 +21,7 @@
       <p id="tagline" class="tagline"></p>
       <button type="button" id="start-btn" class="big"></button>
       <button type="button" id="options-btn"></button>
+      <button type="button" id="gallery-btn"></button>
       <details>
         <summary id="how-title"></summary>
         <p id="how-body"></p>
@@ -60,8 +61,18 @@
         <select id="scene-mode">
           <option value="subs"></option>
           <option value="desc"></option>
+          <option value="off"></option>
         </select></label>
       <button type="button" id="options-back" class="big"></button>
+    </section>
+
+    <section id="gallery" hidden>
+      <h2 id="gallery-title"></h2>
+      <button type="button" data-scene="opening"></button>
+      <button type="button" data-scene="low"></button>
+      <button type="button" data-scene="mid"></button>
+      <button type="button" data-scene="high"></button>
+      <button type="button" id="gallery-back" class="big"></button>
     </section>
 
     <section id="result" hidden>
@@ -72,6 +83,6 @@
     </section>
   </main>
 
-  <script type="module" src="js/main.js?v=43"></script>
+  <script type="module" src="js/main.js?v=44"></script>
 </body>
 </html>

@@ -1,19 +1,19 @@
 // main.js — liga menu, jogo, som, entrada e tela. Só orquestra;
 // regra é do logic.js, texto é do i18n.js.
-import { createGame, endingFor } from "./logic.js?v=43";
-import { detectLang, saveLang, makeT } from "./i18n.js?v=43";
-import { createAudio } from "./audio.js?v=43";
-import { createKeyboardInput } from "./input.js?v=43";
-import { createGamepadInput } from "./input-gamepad.js?v=43";
+import { createGame, endingFor } from "./logic.js?v=44";
+import { detectLang, saveLang, makeT } from "./i18n.js?v=44";
+import { createAudio } from "./audio.js?v=44";
+import { createKeyboardInput } from "./input.js?v=44";
+import { createGamepadInput } from "./input-gamepad.js?v=44";
 // Jogo só de PC (decisão do Anderson, 21/12/2026, fim da tarde):
 // celular foi cortado depois de uma tarde inteira de testes —
 // inclinação, gestos, TTS próprio e botões na tela, um por um, não
 // chegaram num controle bom pra quem joga ouvindo. Anúncios pelo
 // leitor de tela, como em todo jogo acessível.
-import { loadSettings, saveSettings } from "./settings.js?v=43";
-import { createRenderer } from "./render.js?v=43";
-import { createScenePlayer } from "./scenes.js?v=43";
-import { createSceneRenderer } from "./scene-render.js?v=43";
+import { loadSettings, saveSettings } from "./settings.js?v=44";
+import { createRenderer } from "./render.js?v=44";
+import { createScenePlayer } from "./scenes.js?v=44";
+import { createSceneRenderer } from "./scene-render.js?v=44";
 
 let lang = detectLang();
 let t = makeT(lang);
@@ -32,6 +32,7 @@ const els = {
   volMaster: $("vol-master"), volMusic: $("vol-music"), volSfx: $("vol-sfx"),
   scene: $("scene"), sceneSpeaker: $("scene-speaker"), sceneText: $("scene-text"),
   sceneSkip: $("scene-skip"), sceneMode: $("scene-mode"),
+  galleryBtn: $("gallery-btn"), gallery: $("gallery"), galleryBack: $("gallery-back"),
 };
 
 const audio = createAudio();
@@ -101,6 +102,13 @@ function applyLang() {
   $("scene-mode-label").textContent = t("sceneMode");
   els.sceneMode.options[0].textContent = t("sceneModeSubs");
   els.sceneMode.options[1].textContent = t("sceneModeDesc");
+  els.sceneMode.options[2].textContent = t("sceneModeOff");
+  els.galleryBtn.textContent = t("galleryBtn");
+  $("gallery-title").textContent = t("galleryTitle");
+  document.querySelectorAll("[data-scene]").forEach((b) => {
+    b.textContent = t("gallery" + b.dataset.scene[0].toUpperCase() + b.dataset.scene.slice(1));
+  });
+  els.galleryBack.textContent = t("backMenu");
   $("options-back").textContent = t("optionsBack");
   updateHud();
   document.querySelectorAll("[data-lang]").forEach((b) =>
@@ -210,8 +218,9 @@ function handleEvents() {
 async function showResult(ev) {
   audio.stopAllLoops();
   audio.play(ev.ending === "high" ? "endHigh" : ev.ending === "mid" ? "endMid" : "endLow");
-  // Cena do final (roteiro do Anderson) antes da tela de resultados.
-  await playScene(ev.ending);
+  // Cena do final (roteiro do Anderson) antes da tela de resultados —
+  // só com as cenas ligadas.
+  if (settings.sceneMode !== "off") await playScene(ev.ending);
   raceStarting = false;
   const reasonKey = { sack: "nightOverSack", lost: "nightOverLost", crashes: "nightOverCrashes", seen: "nightOverSeen" }[ev.reason] || "nightOverSack";
   announce(t(reasonKey) + " " + t("finalScore", { n: ev.score }));
@@ -244,8 +253,9 @@ async function beginRace() {
   audio.setVolumes({ master: settings.volMaster, music: settings.volMusic, sfx: settings.volSfx });
   els.menu.hidden = true;
   els.result.hidden = true;
-  // Cena de abertura (o trenó quebrou) antes de decolar.
-  await playScene("opening");
+  // Cena de abertura (o trenó quebrou) antes de decolar — só com as
+  // cenas ligadas; desativadas, vai direto pra ponte.
+  if (settings.sceneMode !== "off") await playScene("opening");
   // Transição sem corte: o mundo rola, o Noel entra voando e estabiliza
   // na posição da corrida, com o galope por baixo.
   els.game.hidden = false;
@@ -321,9 +331,31 @@ for (const [el, key] of [[els.volMaster, "volMaster"], [els.volMusic, "volMusic"
   });
 }
 els.sceneMode.addEventListener("change", () => {
-  settings.sceneMode = els.sceneMode.value === "desc" ? "desc" : "subs";
+  settings.sceneMode = ["desc", "off"].includes(els.sceneMode.value) ? els.sceneMode.value : "subs";
   saveSettings(settings);
 });
+
+// --- Galeria de cenas: assistir a qualquer cena fora da corrida, pra
+// rever ou mostrar pra alguém. Funciona mesmo com as cenas desativadas
+// nas corridas (aí as falas vão com legenda) — é a sala de exibição.
+els.galleryBtn.addEventListener("click", () => {
+  els.menu.hidden = true;
+  els.gallery.hidden = false;
+  els.gallery.querySelector("[data-scene]").focus();
+});
+els.galleryBack.addEventListener("click", () => {
+  els.gallery.hidden = true;
+  els.menu.hidden = false;
+  els.galleryBtn.focus();
+});
+document.querySelectorAll("[data-scene]").forEach((b) =>
+  b.addEventListener("click", async () => {
+    els.gallery.hidden = true;
+    await audio.init();
+    await playScene(b.dataset.scene);
+    els.gallery.hidden = false;
+    b.focus();
+  }));
 els.back.addEventListener("click", () => {
   els.result.hidden = true;
   els.menu.hidden = false;

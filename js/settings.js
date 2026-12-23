@@ -12,7 +12,7 @@ export function loadSettings() {
     return { volMaster: saved.volMaster ?? defaults.volMaster,
              volMusic: saved.volMusic ?? defaults.volMusic,
              volSfx: saved.volSfx ?? defaults.volSfx,
-             sceneMode: saved.sceneMode === "desc" ? "desc" : "subs" };
+             sceneMode: ["desc", "off"].includes(saved.sceneMode) ? saved.sceneMode : "subs" };
   } catch { return defaults; }
 }
 
