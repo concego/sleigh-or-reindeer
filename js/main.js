@@ -1,19 +1,19 @@
 // main.js — liga menu, jogo, som, entrada e tela. Só orquestra;
 // regra é do logic.js, texto é do i18n.js.
-import { createGame, endingFor } from "./logic.js?v=38";
-import { detectLang, saveLang, makeT } from "./i18n.js?v=38";
-import { createAudio } from "./audio.js?v=38";
-import { createKeyboardInput } from "./input.js?v=38";
-import { createGamepadInput } from "./input-gamepad.js?v=38";
+import { createGame, endingFor } from "./logic.js?v=39";
+import { detectLang, saveLang, makeT } from "./i18n.js?v=39";
+import { createAudio } from "./audio.js?v=39";
+import { createKeyboardInput } from "./input.js?v=39";
+import { createGamepadInput } from "./input-gamepad.js?v=39";
 // Jogo só de PC (decisão do Anderson, 21/12/2026, fim da tarde):
 // celular foi cortado depois de uma tarde inteira de testes —
 // inclinação, gestos, TTS próprio e botões na tela, um por um, não
 // chegaram num controle bom pra quem joga ouvindo. Anúncios pelo
 // leitor de tela, como em todo jogo acessível.
-import { loadSettings, saveSettings } from "./settings.js?v=38";
-import { createRenderer } from "./render.js?v=38";
-import { createScenePlayer } from "./scenes.js?v=38";
-import { createSceneRenderer } from "./scene-render.js?v=38";
+import { loadSettings, saveSettings } from "./settings.js?v=39";
+import { createRenderer } from "./render.js?v=39";
+import { createScenePlayer } from "./scenes.js?v=39";
+import { createSceneRenderer } from "./scene-render.js?v=39";
 
 let lang = detectLang();
 let t = makeT(lang);
