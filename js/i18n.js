@@ -59,7 +59,7 @@ export const STRINGS = {
     sceneOp5: "Sabe? Talvez você tenha salvo o Natal de atrasar! Ho ho ho!",
     sceneEndLow: "Ufa, acho que não deu certo dessa vez. Melhor eu ajudar a consertar o trenó... Antes o Natal atrasado do que não acontecer.",
     sceneEndMid: "Ah, dever cumprido, mas eu devo dizer, é bem mais cansativo sem o trenó.",
-    sceneEndHigh1: "Noel! Boas notícias! A gente conseguiu consertar o trenó!",
+    sceneEndHigh1: "Noel! Noel! Boas notícias! Conseguimos consertar o trenó!",
     sceneEndHigh2: "Ho ho ho! Mas já? Poxa, eu estava até gostando dessa ideia de caubói de rena...",
   },
   en: {
@@ -120,7 +120,7 @@ export const STRINGS = {
     sceneOp5: "You know what? I think you just saved Christmas from getting late! Ho ho ho!",
     sceneEndLow: "Phew... Yeah, I don't think that worked. I'd better help fix the sleigh... Better for Christmas to be late than not happen at all.",
     sceneEndMid: "Mission accomplished, but I must say it's a lot more tiring without the sleigh.",
-    sceneEndHigh1: "Santa! Good news! We managed to fix the sleigh!",
+    sceneEndHigh1: "Hey, Santa! Santa! Good news! We managed to fix the sleigh!",
     sceneEndHigh2: "Ho ho ho! Already? Aw, I was actually starting to like this reindeer cowboy thing...",
   },
 };
