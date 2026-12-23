@@ -113,7 +113,7 @@ export const STRINGS = {
     speakerSanta: "Santa",
     speakerElf: "Elf",
     skipScene: "Skip scene",
-    sceneOp1: "What a mess... The sleigh broke right before Christmas. How on earth am I going to deliver all those gifts?",
+    sceneOp1: "Oh, what a mess! The sleigh broke right before Christmas! How on earth am I going to deliver all those gifts?",
     sceneOp2: "Hey, Santa! I think I just had an idea!",
     sceneOp3: "Oh, really? Let's hear it then!",
     sceneOp4: "Maybe it's time to test where the magic really is... What actually flies: the sleigh, or the reindeer?",
