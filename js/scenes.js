@@ -5,23 +5,23 @@
 // clique avança a fala; o botão Pular (ou Esc) pula a cena inteira.
 export const SCENES = {
   opening: [
-    { speaker: "santa", text: "sceneOp1", voice: "op1", fx: "crack" },
-    { speaker: "elf", text: "sceneOp2", voice: "op2", fx: "idea" },
-    { speaker: "santa", text: "sceneOp3", voice: "op3" },
-    { speaker: "elf", text: "sceneOp4", voice: "op4", fx: "lane" },
-    { speaker: "santa", text: "sceneOp5", voice: "op5" },
+    { speaker: "santa", text: "sceneOp1", desc: "descOp1", voice: "op1", fx: "crack" },
+    { speaker: "elf", text: "sceneOp2", desc: "descOp2", voice: "op2", fx: "idea" },
+    { speaker: "santa", text: "sceneOp3", desc: "descOp3", voice: "op3" },
+    { speaker: "elf", text: "sceneOp4", desc: "descOp4", voice: "op4", fx: "lane" },
+    { speaker: "santa", text: "sceneOp5", desc: "descOp5", voice: "op5" },
   ],
-  low: [{ speaker: "santa", text: "sceneEndLow", voice: "endLow", fx: "trudge" }],
-  mid: [{ speaker: "santa", text: "sceneEndMid", voice: "endMid" }],
+  low: [{ speaker: "santa", text: "sceneEndLow", desc: "descEndLow", voice: "endLow", fx: "trudge" }],
+  mid: [{ speaker: "santa", text: "sceneEndMid", desc: "descEndMid", voice: "endMid" }],
   high: [
-    { speaker: "elf", text: "sceneEndHigh1", voice: "endHigh1", fx: "elfrun" },
-    { speaker: "santa", text: "sceneEndHigh2", voice: "endHigh2" },
+    { speaker: "elf", text: "sceneEndHigh1", desc: "descEndHigh1", voice: "endHigh1", fx: "elfrun" },
+    { speaker: "santa", text: "sceneEndHigh2", desc: "descEndHigh2", voice: "endHigh2" },
   ],
 };
 
 const PAUSE_BETWEEN = 650; // respiro entre uma fala e outra (ms)
 
-export function createScenePlayer({ section, speakerEl, textEl, skipBtn, audio, announce, getT, getLang, onLine }) {
+export function createScenePlayer({ section, speakerEl, textEl, skipBtn, audio, announce, getT, getLang, getMode, onLine }) {
   let generation = 0;   // token: pular/iniciar outra cena invalida a atual
   let advanceNow = null; // resolve a espera da fala atual na hora
 
@@ -62,8 +62,11 @@ export function createScenePlayer({ section, speakerEl, textEl, skipBtn, audio, 
     for (let i = 0; i < lines.length; i++) {
       const line = lines[i];
       if (gen !== generation) break;
-      const text = t(line.text);
-      speakerEl.textContent = t(line.speaker === "elf" ? "speakerElf" : "speakerSanta");
+      // Modo audiodescrição: no lugar da fala, o texto do que acontece
+      // no palco (sem nome de personagem — a descrição já diz quem age).
+      const descMode = getMode && getMode() === "desc";
+      const text = t(descMode ? line.desc : line.text);
+      speakerEl.textContent = descMode ? "" : t(line.speaker === "elf" ? "speakerElf" : "speakerSanta");
       textEl.textContent = text;
       announce(text);
       if (onLine) onLine(sceneName, i);

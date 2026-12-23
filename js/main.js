@@ -1,19 +1,19 @@
 // main.js — liga menu, jogo, som, entrada e tela. Só orquestra;
 // regra é do logic.js, texto é do i18n.js.
-import { createGame, endingFor } from "./logic.js?v=42";
-import { detectLang, saveLang, makeT } from "./i18n.js?v=42";
-import { createAudio } from "./audio.js?v=42";
-import { createKeyboardInput } from "./input.js?v=42";
-import { createGamepadInput } from "./input-gamepad.js?v=42";
+import { createGame, endingFor } from "./logic.js?v=43";
+import { detectLang, saveLang, makeT } from "./i18n.js?v=43";
+import { createAudio } from "./audio.js?v=43";
+import { createKeyboardInput } from "./input.js?v=43";
+import { createGamepadInput } from "./input-gamepad.js?v=43";
 // Jogo só de PC (decisão do Anderson, 21/12/2026, fim da tarde):
 // celular foi cortado depois de uma tarde inteira de testes —
 // inclinação, gestos, TTS próprio e botões na tela, um por um, não
 // chegaram num controle bom pra quem joga ouvindo. Anúncios pelo
 // leitor de tela, como em todo jogo acessível.
-import { loadSettings, saveSettings } from "./settings.js?v=42";
-import { createRenderer } from "./render.js?v=42";
-import { createScenePlayer } from "./scenes.js?v=42";
-import { createSceneRenderer } from "./scene-render.js?v=42";
+import { loadSettings, saveSettings } from "./settings.js?v=43";
+import { createRenderer } from "./render.js?v=43";
+import { createScenePlayer } from "./scenes.js?v=43";
+import { createSceneRenderer } from "./scene-render.js?v=43";
 
 let lang = detectLang();
 let t = makeT(lang);
@@ -31,7 +31,7 @@ const els = {
   optionsBtn: $("options-btn"), options: $("options"),
   volMaster: $("vol-master"), volMusic: $("vol-music"), volSfx: $("vol-sfx"),
   scene: $("scene"), sceneSpeaker: $("scene-speaker"), sceneText: $("scene-text"),
-  sceneSkip: $("scene-skip"),
+  sceneSkip: $("scene-skip"), sceneMode: $("scene-mode"),
 };
 
 const audio = createAudio();
@@ -40,7 +40,7 @@ const scenePlayer = createScenePlayer({
   section: els.scene, speakerEl: els.sceneSpeaker, textEl: els.sceneText,
   skipBtn: els.sceneSkip, audio,
   announce: (text) => announce(text),
-  getT: () => t, getLang: () => lang,
+  getT: () => t, getLang: () => lang, getMode: () => settings.sceneMode,
   onLine: (scene, i) => stage.setScene(scene, i),
 });
 
@@ -98,6 +98,9 @@ function applyLang() {
   $("vol-master-label").textContent = t("volMaster");
   $("vol-music-label").textContent = t("volMusic");
   $("vol-sfx-label").textContent = t("volSfx");
+  $("scene-mode-label").textContent = t("sceneMode");
+  els.sceneMode.options[0].textContent = t("sceneModeSubs");
+  els.sceneMode.options[1].textContent = t("sceneModeDesc");
   $("options-back").textContent = t("optionsBack");
   updateHud();
   document.querySelectorAll("[data-lang]").forEach((b) =>
@@ -248,7 +251,16 @@ async function beginRace() {
   els.game.hidden = false;
   $("hud").style.visibility = "hidden";
   audio.play("gallop", { gain: 0.9 });
+  // Na audiodescrição, a ponte (que não tem fala) ganha o texto do que
+  // acontece, exibido e anunciado durante a travessia.
+  if (settings.sceneMode === "desc") {
+    els.sceneSpeaker.textContent = "";
+    els.sceneText.textContent = t("descBridge");
+    els.scene.hidden = false;
+    announce(t("descBridge"));
+  }
   await stage.playBridge();
+  els.scene.hidden = true;
   $("hud").style.visibility = "";
   game.start();
   updateHud();
@@ -285,6 +297,7 @@ function syncOptionsUi() {
   els.volMaster.value = Math.round(settings.volMaster * 100);
   els.volMusic.value = Math.round(settings.volMusic * 100);
   els.volSfx.value = Math.round(settings.volSfx * 100);
+  els.sceneMode.value = settings.sceneMode;
 }
 function applyVolumes() {
   audio.setVolumes({ master: settings.volMaster, music: settings.volMusic, sfx: settings.volSfx });
@@ -307,6 +320,10 @@ for (const [el, key] of [[els.volMaster, "volMaster"], [els.volMusic, "volMusic"
     applyVolumes();
   });
 }
+els.sceneMode.addEventListener("change", () => {
+  settings.sceneMode = els.sceneMode.value === "desc" ? "desc" : "subs";
+  saveSettings(settings);
+});
 els.back.addEventListener("click", () => {
   els.result.hidden = true;
   els.menu.hidden = false;

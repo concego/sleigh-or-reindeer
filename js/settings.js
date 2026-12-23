@@ -1,16 +1,18 @@
 // settings.js — preferências do jogador (menu de Opções), salvas no aparelho.
-// Hoje: só os volumes. (Anúncio é sempre o leitor de tela do aparelho e os
-// controles de celular são botões — decisões do Anderson em 21/12/2026,
-// depois de uma tarde de testes com TTS e gestos.)
+// Volumes e o texto das cenas: legenda (a fala) ou audiodescrição (o que
+// acontece no palco) — toggle do Anderson em 23/12/2026: legenda ajuda
+// quem tem necessidade auditiva; quem tem deficiência visual já ouve as
+// falas e pode preferir saber o que se passa na cena.
 const KEY = "sor-settings";
 
 export function loadSettings() {
-  const defaults = { volMaster: 1, volMusic: 0.9, volSfx: 1 };
+  const defaults = { volMaster: 1, volMusic: 0.9, volSfx: 1, sceneMode: "subs" };
   try {
     const saved = JSON.parse(localStorage.getItem(KEY)) || {};
     return { volMaster: saved.volMaster ?? defaults.volMaster,
              volMusic: saved.volMusic ?? defaults.volMusic,
-             volSfx: saved.volSfx ?? defaults.volSfx };
+             volSfx: saved.volSfx ?? defaults.volSfx,
+             sceneMode: saved.sceneMode === "desc" ? "desc" : "subs" };
   } catch { return defaults; }
 }
 
