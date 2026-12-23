@@ -60,7 +60,7 @@ export const STRINGS = {
     sceneEndLow: "Ufa, acho que não deu certo dessa vez. Melhor eu ajudar a consertar o trenó... Antes o Natal atrasado do que não acontecer.",
     sceneEndMid: "Ah, dever cumprido, mas eu devo dizer, é bem mais cansativo sem o trenó.",
     sceneEndHigh1: "Noel! Noel! Boas notícias! Conseguimos consertar o trenó!",
-    sceneEndHigh2: "Ho ho ho! Mas já? Poxa, eu estava até gostando dessa ideia de caubói de rena...",
+    sceneEndHigh2: "Mas já? Poxa, eu estava até gostando dessa ideia de cowboy de rena! Ho ho ho!",
   },
   en: {
     title: "Sleigh or Reindeer?",
@@ -121,7 +121,7 @@ export const STRINGS = {
     sceneEndLow: "Yeah, I don't think that worked. I'd better help fix the sleigh... Better for Christmas to be late than not happen at all.",
     sceneEndMid: "Mission accomplished, but I must say it's a lot more tiring without the sleigh.",
     sceneEndHigh1: "Hey, Santa! Santa! Good news! We managed to fix the sleigh!",
-    sceneEndHigh2: "Ho ho ho! Already? Aw, I was actually starting to like this reindeer cowboy thing...",
+    sceneEndHigh2: "Already? I was actually starting to like this reindeer cowboy thing. Ho ho ho!",
   },
 };
 
