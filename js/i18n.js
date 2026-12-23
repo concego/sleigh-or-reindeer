@@ -118,7 +118,7 @@ export const STRINGS = {
     sceneOp3: "Oh, really? Let's hear it then!",
     sceneOp4: "Well, maybe it's time to test where the magic really is. What actually flies? The sleigh or the reindeer?",
     sceneOp5: "You know what? I think you just saved Christmas from getting late! Ho ho ho!",
-    sceneEndLow: "Phew... Yeah, I don't think that worked. I'd better help fix the sleigh... Better for Christmas to be late than not happen at all.",
+    sceneEndLow: "Yeah, I don't think that worked. I'd better help fix the sleigh... Better for Christmas to be late than not happen at all.",
     sceneEndMid: "Mission accomplished, but I must say it's a lot more tiring without the sleigh.",
     sceneEndHigh1: "Hey, Santa! Santa! Good news! We managed to fix the sleigh!",
     sceneEndHigh2: "Ho ho ho! Already? Aw, I was actually starting to like this reindeer cowboy thing...",
